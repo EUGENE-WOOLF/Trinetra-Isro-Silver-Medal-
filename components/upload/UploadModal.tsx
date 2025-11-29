@@ -8,6 +8,7 @@ import {
   getPublicUrl,
   createSignedUrl,
 } from "@/lib/supabaseStorage";
+import { supabase } from "@/lib/supabaseClient";
 
 export default function UploadModal({
   open,
@@ -27,93 +28,100 @@ export default function UploadModal({
 
   if (!open) return null;
 
-  // When file is selected → jump to preview screen
+  // Read pixel dimensions and go to preview
   function handleFileSelect(f: File) {
     setFile(f);
-    // Try to read image natural dimensions and auto-fill length/width (converted to km)
-    try {
-      const url = URL.createObjectURL(f);
-      const img = new Image();
-      img.onload = () => {
-        // Convert pixels -> kilometres as a rough default (1000 px ~ 1 km)
-        const autoWidthKm = Math.max(
-          1,
-          Math.min(20, Math.round(img.naturalWidth / 1000))
-        );
-        const autoLengthKm = Math.max(
-          1,
-          Math.min(20, Math.round(img.naturalHeight / 1000))
-        );
-        setLengthKm(autoLengthKm);
-        setWidthKm(autoWidthKm);
-        URL.revokeObjectURL(url);
-      };
-      img.onerror = () => {
-        URL.revokeObjectURL(url);
-      };
-      img.src = url;
-    } catch (e) {
-      // ignore image read errors and keep defaults
-      console.warn("Could not auto-read image dimensions", e);
-    }
 
-    setStep(2); // go to preview automatically
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    img.onload = () => {
+      const autoWidthKm = Math.max(
+        1,
+        Math.min(20, Math.round(img.naturalWidth / 1000))
+      );
+      const autoLengthKm = Math.max(
+        1,
+        Math.min(20, Math.round(img.naturalHeight / 1000))
+      );
+      setLengthKm(autoLengthKm);
+      setWidthKm(autoWidthKm);
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+
+    setStep(2);
   }
 
-  function handleNext() {
+  async function handleNext() {
     if (!file) return;
-    // Upload the file to Supabase first, then call onUploaded with the returned URL/path
-    (async () => {
-      setUploadError(null);
-      setUploading(true);
-      try {
-        const { path } = await uploadFile(file);
 
-        // Try public URL first
-        let publicUrl = getPublicUrl(path);
+    setUploadError(null);
+    setUploading(true);
 
-        // If no public URL (private bucket), create a signed URL
-        if (!publicUrl) {
-          try {
-            publicUrl = await createSignedUrl(path, 60 * 60); // 1 hour
-          } catch (err) {
-            // ignore signed url failure, we'll still return path
-            console.warn("createSignedUrl failed", err);
-          }
-        }
+    try {
+      // 1️⃣ Upload file to Supabase Storage
+      const { path } = await uploadFile(file);
 
-        onUploaded({
-          file,
-          lengthKm,
-          widthKm,
-          storagePath: path,
-          publicUrl: publicUrl,
+      // 2️⃣ Get public or signed URL
+      let publicUrl = getPublicUrl(path);
+      if (!publicUrl) {
+        publicUrl = await createSignedUrl(path, 60 * 60);
+      }
+
+      // 3️⃣ Insert into images table (parent record)
+      const { data: insertedImage, error: imgErr } = await supabase
+        .from("images")
+        .insert({
+          filename: file.name,
+          width_km: widthKm,
+          height_km: lengthKm,
+        })
+        .select()
+        .single();
+
+      if (imgErr) throw imgErr;
+
+      const parentId = insertedImage.id;
+
+      // 4️⃣ Insert into related_images (original file as first related image)
+      const { error: relatedErr } = await supabase
+        .from("related_images")
+        .insert({
+          parent_id: parentId,
+          image_url: publicUrl,
         });
 
-        onClose();
-      } catch (err: any) {
-        console.error("Upload failed:", err);
-        setUploadError(err?.message || String(err));
-      } finally {
-        setUploading(false);
-      }
-    })();
+      if (relatedErr) throw relatedErr;
+
+      // 5️⃣ Notify parent component
+      onUploaded({
+        parentId,
+        storagePath: path,
+        publicUrl,
+        widthKm,
+        lengthKm,
+      });
+
+      onClose();
+    } catch (err: any) {
+      console.error("Upload failed:", err);
+      setUploadError(err.message || "Unknown error");
+    } finally {
+      setUploading(false);
+    }
   }
 
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm z-50">
       <div className="w-[520px] bg-[#061C35] rounded-3xl px-8 py-10 shadow-xl">
-        {/* Title */}
         <h2 className="text-center text-2xl font-semibold text-white mb-6">
           Upload Map
         </h2>
 
         {step === 1 && (
           <>
-            {/* STEP 1 → Dropzone */}
             <UploadDropzone onFileSelect={handleFileSelect} />
 
-            {/* Buttons */}
             <div className="flex justify-between items-center mt-10">
               <button
                 onClick={onClose}
@@ -123,7 +131,7 @@ export default function UploadModal({
               </button>
 
               <button
-                disabled={true}
+                disabled
                 className="px-6 py-2 rounded-xl bg-gray-500 text-gray-300 cursor-not-allowed"
               >
                 Next
@@ -134,10 +142,8 @@ export default function UploadModal({
 
         {step === 2 && file && (
           <>
-            {/* STEP 2 → Preview Screen */}
             <UploadFilePreview file={file} onRemove={() => setStep(1)} />
 
-            {/* Length & Width */}
             <div className="mt-6">
               <div className="flex gap-6">
                 <div className="flex-1">
@@ -174,7 +180,6 @@ export default function UploadModal({
               </p>
             </div>
 
-            {/* Buttons */}
             <div className="flex justify-between items-center mt-10">
               <button
                 onClick={onClose}
