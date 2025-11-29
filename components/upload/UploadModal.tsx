@@ -3,6 +3,11 @@
 import { useState } from "react";
 import UploadDropzone from "./UploadDropzone";
 import UploadFilePreview from "./UploadFilePreview";
+import {
+  uploadFile,
+  getPublicUrl,
+  createSignedUrl,
+} from "@/lib/supabaseStorage";
 
 export default function UploadModal({
   open,
@@ -17,6 +22,8 @@ export default function UploadModal({
   const [file, setFile] = useState<File | null>(null);
   const [lengthKm, setLengthKm] = useState(20);
   const [widthKm, setWidthKm] = useState(20);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   if (!open) return null;
 
@@ -55,8 +62,42 @@ export default function UploadModal({
 
   function handleNext() {
     if (!file) return;
-    onUploaded({ file, lengthKm, widthKm });
-    onClose();
+    // Upload the file to Supabase first, then call onUploaded with the returned URL/path
+    (async () => {
+      setUploadError(null);
+      setUploading(true);
+      try {
+        const { path } = await uploadFile(file);
+
+        // Try public URL first
+        let publicUrl = getPublicUrl(path);
+
+        // If no public URL (private bucket), create a signed URL
+        if (!publicUrl) {
+          try {
+            publicUrl = await createSignedUrl(path, 60 * 60); // 1 hour
+          } catch (err) {
+            // ignore signed url failure, we'll still return path
+            console.warn("createSignedUrl failed", err);
+          }
+        }
+
+        onUploaded({
+          file,
+          lengthKm,
+          widthKm,
+          storagePath: path,
+          publicUrl: publicUrl,
+        });
+
+        onClose();
+      } catch (err: any) {
+        console.error("Upload failed:", err);
+        setUploadError(err?.message || String(err));
+      } finally {
+        setUploading(false);
+      }
+    })();
   }
 
   return (
@@ -142,12 +183,23 @@ export default function UploadModal({
                 Close
               </button>
 
-              <button
-                onClick={handleNext}
-                className="px-6 py-2 rounded-xl bg-white text-black hover:bg-gray-200 transition"
-              >
-                Next
-              </button>
+              <div className="flex items-center gap-3">
+                {uploadError && (
+                  <p className="text-sm text-red-400">{uploadError}</p>
+                )}
+
+                <button
+                  onClick={handleNext}
+                  disabled={uploading}
+                  className={`px-6 py-2 rounded-xl ${
+                    uploading
+                      ? "bg-gray-500 text-gray-200 cursor-wait"
+                      : "bg-white text-black hover:bg-gray-200"
+                  } transition`}
+                >
+                  {uploading ? "Uploading..." : "Next"}
+                </button>
+              </div>
             </div>
           </>
         )}
