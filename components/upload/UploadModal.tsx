@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import UploadDropzone from "./UploadDropzone";
+import UploadFilePreview from "./UploadFilePreview";
 
 export default function UploadModal({
   open,
@@ -11,64 +13,144 @@ export default function UploadModal({
   onClose: () => void;
   onUploaded: (data: any) => void;
 }) {
+  const [step, setStep] = useState<1 | 2>(1);
   const [file, setFile] = useState<File | null>(null);
+  const [lengthKm, setLengthKm] = useState(20);
+  const [widthKm, setWidthKm] = useState(20);
 
   if (!open) return null;
 
-  async function handleUpload() {
+  // When file is selected → jump to preview screen
+  function handleFileSelect(f: File) {
+    setFile(f);
+    // Try to read image natural dimensions and auto-fill length/width (converted to km)
+    try {
+      const url = URL.createObjectURL(f);
+      const img = new Image();
+      img.onload = () => {
+        // Convert pixels -> kilometres as a rough default (1000 px ~ 1 km)
+        const autoWidthKm = Math.max(
+          1,
+          Math.min(20, Math.round(img.naturalWidth / 1000))
+        );
+        const autoLengthKm = Math.max(
+          1,
+          Math.min(20, Math.round(img.naturalHeight / 1000))
+        );
+        setLengthKm(autoLengthKm);
+        setWidthKm(autoWidthKm);
+        URL.revokeObjectURL(url);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+      };
+      img.src = url;
+    } catch (e) {
+      // ignore image read errors and keep defaults
+      console.warn("Could not auto-read image dimensions", e);
+    }
+
+    setStep(2); // go to preview automatically
+  }
+
+  function handleNext() {
     if (!file) return;
-
-    const form = new FormData();
-    form.append("file", file);
-
-    const res = await fetch("/api/upload", { method: "POST", body: form });
-    const data = await res.json();
-
-    onUploaded(data);
+    onUploaded({ file, lengthKm, widthKm });
     onClose();
   }
 
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 backdrop-blur-sm">
-      <div className="bg-white w-[420px] p-6 rounded-xl shadow-xl animate-fadeIn">
-        <h2 className="text-lg font-semibold mb-4">Upload an Image</h2>
+    <div className="fixed inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm z-50">
+      <div className="w-[520px] bg-[#061C35] rounded-3xl px-8 py-10 shadow-xl">
+        {/* Title */}
+        <h2 className="text-center text-2xl font-semibold text-white mb-6">
+          Upload Map
+        </h2>
 
-        <label
-          htmlFor="fileInput"
-          className="w-full h-32 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-blue-500 transition"
-        >
-          <span className="text-gray-500">Drag & Drop</span>
-          <span className="text-gray-400 text-sm">or click to select</span>
-          <input
-            id="fileInput"
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => setFile(e.target.files?.[0] || null)}
-          />
-        </label>
+        {step === 1 && (
+          <>
+            {/* STEP 1 → Dropzone */}
+            <UploadDropzone onFileSelect={handleFileSelect} />
 
-        {file && (
-          <p className="text-sm mt-3 text-gray-700 truncate">
-            Selected: <strong>{file.name}</strong>
-          </p>
+            {/* Buttons */}
+            <div className="flex justify-between items-center mt-10">
+              <button
+                onClick={onClose}
+                className="text-gray-300 hover:text-white transition"
+              >
+                Close
+              </button>
+
+              <button
+                disabled={true}
+                className="px-6 py-2 rounded-xl bg-gray-500 text-gray-300 cursor-not-allowed"
+              >
+                Next
+              </button>
+            </div>
+          </>
         )}
 
-        <div className="flex justify-end gap-3 mt-5">
-          <button
-            onClick={onClose}
-            className="px-3 py-1 rounded-md text-gray-700 hover:bg-gray-100"
-          >
-            Cancel
-          </button>
+        {step === 2 && file && (
+          <>
+            {/* STEP 2 → Preview Screen */}
+            <UploadFilePreview file={file} onRemove={() => setStep(1)} />
 
-          <button
-            onClick={handleUpload}
-            className="px-4 py-2 rounded-md bg-blue-600 text-white hover:bg-blue-700 transition"
-          >
-            Upload
-          </button>
-        </div>
+            {/* Length & Width */}
+            <div className="mt-6">
+              <div className="flex gap-6">
+                <div className="flex-1">
+                  <label className="text-sm text-gray-300">Length</label>
+                  <div className="flex items-center bg-[#0F1F33] rounded-xl mt-2 px-4 py-3 text-gray-200">
+                    <input
+                      type="number"
+                      value={lengthKm}
+                      onChange={(e) => setLengthKm(Number(e.target.value))}
+                      className="bg-transparent w-full outline-none"
+                    />
+                    <span className="text-gray-400 ml-2">Km</span>
+                  </div>
+                </div>
+
+                <div className="flex-1">
+                  <label className="text-sm text-gray-300">Width</label>
+                  <div className="flex items-center bg-[#0F1F33] rounded-xl mt-2 px-4 py-3 text-gray-200">
+                    <input
+                      type="number"
+                      value={widthKm}
+                      onChange={(e) => setWidthKm(Number(e.target.value))}
+                      className="bg-transparent w-full outline-none"
+                    />
+                    <span className="text-gray-400 ml-2">Km</span>
+                  </div>
+                </div>
+              </div>
+
+              <p className="text-gray-400 text-xs mt-3">
+                Maximum: <strong>20 Km × 20 Km</strong>
+                <br />
+                Measurements help in accurate Areal computations.
+              </p>
+            </div>
+
+            {/* Buttons */}
+            <div className="flex justify-between items-center mt-10">
+              <button
+                onClick={onClose}
+                className="text-gray-300 hover:text-white transition"
+              >
+                Close
+              </button>
+
+              <button
+                onClick={handleNext}
+                className="px-6 py-2 rounded-xl bg-white text-black hover:bg-gray-200 transition"
+              >
+                Next
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
