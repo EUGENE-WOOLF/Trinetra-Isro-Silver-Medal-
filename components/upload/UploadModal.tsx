@@ -21,22 +21,20 @@ export default function UploadModal({
 }) {
   const [step, setStep] = useState<1 | 2>(1);
   const [file, setFile] = useState<File | null>(null);
-  const [lengthKm, setLengthKm] = useState<number>(0);
-  const [widthKm, setWidthKm] = useState<number>(0);
+  // keep values as strings so empty input shows blank instead of 0
+  const [lengthKm, setLengthKm] = useState<string>("");
+  const [widthKm, setWidthKm] = useState<string>("");
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   if (!open) return null;
 
-  /***************************************************************
-   * STEP 1 → User selects file
-   ***************************************************************/
   function handleFileSelect(f: File) {
     setFile(f);
 
     // Reset dimensions (user must input manually)
-    setLengthKm(0);
-    setWidthKm(0);
+    setLengthKm("");
+    setWidthKm("");
 
     // Move to Step 2 (Preview + Input)
     setStep(2);
@@ -46,8 +44,16 @@ export default function UploadModal({
    * Validate before upload
    ***************************************************************/
   function isValidInput() {
+    const l = Number(lengthKm);
+    const w = Number(widthKm);
     return (
-      file && lengthKm > 0 && widthKm > 0 && lengthKm <= 20 && widthKm <= 20
+      file &&
+      Number.isFinite(l) &&
+      Number.isFinite(w) &&
+      l > 0 &&
+      w > 0 &&
+      l <= 20 &&
+      w <= 20
     );
   }
 
@@ -69,12 +75,17 @@ export default function UploadModal({
         publicUrl = await createSignedUrl(path, 60 * 60);
       }
 
+      const lengthNum = Number(lengthKm);
+      const widthNum = Number(widthKm);
+
+      // Insert a single row into `images` and include the image URL directly
       const { data: insertedImage, error: insertErr } = await supabase
         .from("images")
         .insert({
           filename: file.name,
-          width_km: widthKm,
-          height_km: lengthKm,
+          width_km: widthNum,
+          height_km: lengthNum,
+          image_url: publicUrl,
         })
         .select()
         .single();
@@ -83,21 +94,12 @@ export default function UploadModal({
 
       const parentId = insertedImage.id;
 
-      const { error: relatedError } = await supabase
-        .from("related_images")
-        .insert({
-          parent_id: parentId,
-          image_url: publicUrl,
-        });
-
-      if (relatedError) throw relatedError;
-
       onUploaded({
         parentId,
         storagePath: path,
         publicUrl,
-        widthKm,
-        lengthKm,
+        widthKm: Number(widthKm),
+        lengthKm: Number(lengthKm),
       });
 
       onClose();
@@ -163,7 +165,13 @@ export default function UploadModal({
                     <input
                       type="number"
                       value={lengthKm}
-                      onChange={(e) => setLengthKm(Number(e.target.value))}
+                      onChange={(e) => {
+                        // keep as string so empty shows blank; sanitize to digits and strip leading zeros
+                        let v = String(e.currentTarget.value || "");
+                        v = v.replace(/\D/g, "");
+                        v = v.replace(/^0+(?=\d)/, "");
+                        setLengthKm(v);
+                      }}
                       className="bg-transparent w-full outline-none"
                     />
                   </div>
@@ -176,7 +184,12 @@ export default function UploadModal({
                     <input
                       type="number"
                       value={widthKm}
-                      onChange={(e) => setWidthKm(Number(e.target.value))}
+                      onChange={(e) => {
+                        let v = String(e.currentTarget.value || "");
+                        v = v.replace(/\D/g, "");
+                        v = v.replace(/^0+(?=\d)/, "");
+                        setWidthKm(v);
+                      }}
                       className="bg-transparent w-full outline-none"
                     />
                   </div>
