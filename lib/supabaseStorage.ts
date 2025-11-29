@@ -8,7 +8,7 @@ export async function uploadFile(
   bucket: string = DEFAULT_BUCKET,
   destPath?: string
 ) {
-  const path = destPath ?? `uploads/${Date.now()}-${file.name}`;
+  const path = destPath ?? `chatbotUploads/${Date.now()}-${file.name}`;
 
   const { data, error } = await supabase.storage
     .from(bucket)
