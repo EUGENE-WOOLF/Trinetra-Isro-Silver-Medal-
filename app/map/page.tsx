@@ -14,7 +14,6 @@ export default function MapPage() {
     // You can save to Zustand here
     // useAnalysisStore.getState().setImage(data)
   }
-
   return (
     <div className="relative w-full h-screen">
       <MapContainer />s
