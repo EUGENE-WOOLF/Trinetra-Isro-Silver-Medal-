@@ -5,6 +5,7 @@ interface ImageState {
   widthKm: number | null;
   heightKm: number | null;
   filename: string | null;
+  parentId: string | null;
 
   setImage: (data: Partial<ImageState>) => void;
   clearImage: () => void;
@@ -15,6 +16,7 @@ export const useImageStore = create<ImageState>((set) => ({
   widthKm: null,
   heightKm: null,
   filename: null,
+  parentId: null,
 
   setImage: (data) => set((state) => ({ ...state, ...data })),
 
@@ -24,5 +26,6 @@ export const useImageStore = create<ImageState>((set) => ({
       widthKm: null,
       heightKm: null,
       filename: null,
+      parentId: null,
     }),
 }));

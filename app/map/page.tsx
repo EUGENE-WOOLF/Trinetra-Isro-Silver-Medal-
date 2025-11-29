@@ -33,11 +33,7 @@ export default function MapPage() {
         <Upload size={20} strokeWidth={2} />
         <span className="text-[15px] font-medium">Upload</span>
       </button>
-      <UploadModal
-        open={openUpload}
-        onClose={() => setOpenUpload(false)}
-        onUploaded={handleUploaded}
-      />
+      <UploadModal open={openUpload} onClose={() => setOpenUpload(false)} />
     </div>
   );
 }
