@@ -48,17 +48,6 @@ const mockDetections = {
       score: 0.91,
     },
   ],
-
-  buses: [
-    {
-      id: "bus_01",
-      category: "buses",
-      center: { x: 250, y: 500 },
-      size: { width: 180, height: 90 },
-      angle: 2,
-      score: 0.89,
-    },
-  ],
 };
 
 export async function POST(req: Request) {
