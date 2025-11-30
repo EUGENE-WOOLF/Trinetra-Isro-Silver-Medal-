@@ -15,7 +15,7 @@ export default function MapContainer() {
     const map = new MTMap({
       container: mapContainer.current,
       style: "satellite",
-      center: [77.209, 28.6139],
+      center: [80.23493, 26.511383], // IIT KANPUR COORDINATES (lng, lat)
       zoom: 15,
     });
 
