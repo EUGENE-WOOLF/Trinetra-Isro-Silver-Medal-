@@ -18,7 +18,7 @@ export default function GroundedImage({
   containerHeight,
 }: GroundedImageProps) {
   const { currentCategory, data } = useDetectionStore();
-  const detections = currentCategory ? data[currentCategory] : [];
+  const detections = currentCategory ? data[currentCategory] ?? [] : [];
 
   const [img] = useImage(imageUrl);
   const [scale, setScale] = useState(1);
@@ -28,7 +28,6 @@ export default function GroundedImage({
 
     const scaleX = containerWidth / img.width;
     const scaleY = containerHeight / img.height;
-
     setScale(Math.min(scaleX, scaleY));
   }, [img, containerWidth, containerHeight]);
 
@@ -47,8 +46,7 @@ export default function GroundedImage({
     >
       <Layer>
         <KonvaImage image={img} />
-
-        {detections?.map((d) => (
+        {detections.map((d) => (
           <Rect
             key={d.id}
             x={d.center.x}

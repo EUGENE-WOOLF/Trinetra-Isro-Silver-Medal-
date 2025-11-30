@@ -5,28 +5,47 @@ import { useRef, useState, useEffect } from "react";
 import { useImageStore } from "@/stores/imageStore";
 import GroundedImage from "@/components/GroundedImage";
 import { useDetectionStore } from "@/stores/useDetectionStore";
-
-import {
-  sampleDetectionsAirplane,
-  sampleDetectionsCars,
-} from "@/sampleData/grounding";
+import { fetchDetectionsForImage } from "@/lib/detectionsApi";
 
 export default function AnalysisSection() {
-  const { imageUrl, widthKm, heightKm, filename } = useImageStore();
+  const { imageUrl, widthKm, heightKm, filename, parentId } = useImageStore();
 
-  const { categories, currentCategory, setCategory, setDetections, data } =
-    useDetectionStore();
+  const {
+    categories,
+    currentCategory,
+    setCategory,
+    data,
+    setAllDetections,
+    setLoading,
+    loading,
+  } = useDetectionStore();
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [containerSize, setContainerSize] = useState({ w: 0, h: 0 });
 
-  // Load sample data once
+  // 👉 Load detections from API whenever parentId changes
   useEffect(() => {
-    setDetections("airplane", sampleDetectionsAirplane);
-    setDetections("cars", sampleDetectionsCars);
-  }, [setDetections]);
+    if (!parentId) return; // ensures it is not null
 
-  // Resize observer
+    async function run() {
+      try {
+        setLoading(true);
+
+        // TS fix: parentId is definitely string inside this block
+        const res = await fetchDetectionsForImage(parentId as string);
+
+        setAllDetections(res.detections);
+      } catch (err) {
+        console.error("Detection fetch failed:", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    run();
+  }, [parentId, setAllDetections, setLoading]);
+
+  // 👉 Measure container for Konva canvas scaling
   useEffect(() => {
     if (!containerRef.current) return;
 
@@ -37,7 +56,6 @@ export default function AnalysisSection() {
 
     update();
     window.addEventListener("resize", update);
-
     return () => window.removeEventListener("resize", update);
   }, []);
 
@@ -67,18 +85,24 @@ export default function AnalysisSection() {
         ref={containerRef}
         className="h-[55%] rounded-2xl bg-[#111827] overflow-hidden flex items-center justify-center"
       >
-        {imageUrl && containerSize.w > 0 ? (
+        {!imageUrl && <div className="text-gray-500">No image uploaded</div>}
+
+        {imageUrl && loading && (
+          <div className="text-gray-400 text-sm animate-pulse">
+            Detecting objects...
+          </div>
+        )}
+
+        {imageUrl && containerSize.w > 0 && !loading && (
           <GroundedImage
             imageUrl={imageUrl}
             containerWidth={containerSize.w}
             containerHeight={containerSize.h}
           />
-        ) : (
-          <div className="text-gray-500">No image uploaded</div>
         )}
       </div>
 
-      {/* RESULTS */}
+      {/* EMPTY RESULTS AREA */}
       <div className="bg-[#111827] rounded-2xl p-4 flex-1" />
 
       {/* METADATA */}

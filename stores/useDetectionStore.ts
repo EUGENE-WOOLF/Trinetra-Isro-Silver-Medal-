@@ -11,18 +11,29 @@ export type Detection = {
 };
 
 interface DetectionState {
+  loading: boolean;
+
   currentCategory: string | null;
   categories: string[];
   data: Record<string, Detection[]>;
 
+  setLoading: (val: boolean) => void;
+
   setCategory: (cat: string) => void;
+
   setDetections: (cat: string, detections: Detection[]) => void;
+
+  setAllDetections: (payload: Record<string, Detection[]>) => void;
 }
 
 export const useDetectionStore = create<DetectionState>((set) => ({
+  loading: false,
+
   currentCategory: null,
   categories: [],
   data: {},
+
+  setLoading: (val) => set({ loading: val }),
 
   setCategory: (cat) => set({ currentCategory: cat }),
 
@@ -32,4 +43,15 @@ export const useDetectionStore = create<DetectionState>((set) => ({
       categories: Array.from(new Set([...state.categories, cat])),
       currentCategory: state.currentCategory ?? cat,
     })),
+
+  setAllDetections: (payload) =>
+    set(() => {
+      const cats = Object.keys(payload);
+      return {
+        loading: false,
+        data: payload,
+        categories: cats,
+        currentCategory: cats[0] ?? null,
+      };
+    }),
 }));
