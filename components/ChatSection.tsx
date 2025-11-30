@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useChatStore } from "@/stores/chatStore";
-import { model } from "@/app/lib/gemini";
 import type { Message } from "@/stores/chatStore";
 
 export default function ChatSection() {
@@ -36,25 +35,58 @@ export default function ChatSection() {
     addMessage(assistantMsg);
 
     try {
-      // -----------------------
-      // GEMINI STREAMING API
-      // -----------------------
-      const stream = await model.generateContentStream({
-        contents: [{ role: "user", parts: [{ text: userMsg.text }] }],
+      // Call server streaming endpoint which uses the SDK server-side
+      const res = await fetch("/api/generate-stream", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: userMsg.text }),
       });
 
-      for await (const chunk of stream.stream) {
-        const text = chunk.text();
-
+      if (!res.ok || !res.body) {
+        const errBody = await res.text().catch(() => "");
+        console.error("generate-stream failed", res.status, errBody);
         useChatStore.setState((state) => {
           const updated = state.messages.map((m) =>
-            m.id === assistantMsg.id ? { ...m, text } : m
+            m.id === assistantMsg.id
+              ? { ...m, text: "⚠️ No response from model" }
+              : m
           );
           return { messages: updated };
         });
+        setLoading(false);
+        return;
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let done = false;
+      let accumulated = "";
+
+      while (!done) {
+        const { value, done: d } = await reader.read();
+        done = !!d;
+        if (value) {
+          const chunk = decoder.decode(value);
+          accumulated += chunk;
+
+          useChatStore.setState((state) => {
+            const updated = state.messages.map((m) =>
+              m.id === assistantMsg.id ? { ...m, text: accumulated } : m
+            );
+            return { messages: updated };
+          });
+        }
       }
     } catch (error) {
-      console.error("Gemini streaming error:", error);
+      console.error("Streaming error:", error);
+      useChatStore.setState((state) => {
+        const updated = state.messages.map((m) =>
+          m.id === assistantMsg.id
+            ? { ...m, text: "⚠️ Something went wrong streaming the response" }
+            : m
+        );
+        return { messages: updated };
+      });
     }
 
     setLoading(false);
@@ -67,7 +99,7 @@ export default function ChatSection() {
     <div className="flex-1 bg-[#0f1624] rounded-2xl p-6 flex flex-col gap-4 overflow-hidden">
       {/* Title */}
       <div className="text-gray-200 text-lg font-medium flex items-center gap-2">
-        <span className="text-xl">💬</span> Chat
+        Chat
       </div>
 
       {/* Messages */}
