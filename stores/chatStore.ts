@@ -14,7 +14,7 @@ interface ChatState {
 
   addMessage: (msg: Message) => void;
   setLoading: (v: boolean) => void;
-  clear: () => void;
+  reset: () => void;
 }
 
 export const useChatStore = create<ChatState>((set) => ({
@@ -25,5 +25,5 @@ export const useChatStore = create<ChatState>((set) => ({
 
   setLoading: (v) => set({ loading: v }),
 
-  clear: () => set({ messages: [] }),
+  reset: () => set({ messages: [], loading: false }),
 }));

@@ -1,13 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useChatStore } from "@/stores/chatStore";
 import type { Message } from "@/stores/chatStore";
 
 export default function ChatSection() {
-  const { messages, addMessage, loading, setLoading } = useChatStore();
+  const { messages, addMessage, loading, setLoading, reset } = useChatStore();
   const [input, setInput] = useState("");
+
+  // -----------------------
+  // CLEAR CHAT WHEN LEAVING PAGE
+  // -----------------------
+  useEffect(() => {
+    return () => {
+      reset(); // clear everything when component unmounts
+    };
+  }, [reset]);
 
   // -----------------------
   // SEND MESSAGE HANDLER
@@ -15,7 +24,6 @@ export default function ChatSection() {
   async function sendMessage() {
     if (!input.trim()) return;
 
-    // user message
     const userMsg: Message = {
       id: crypto.randomUUID(),
       role: "user",
@@ -26,7 +34,6 @@ export default function ChatSection() {
     setInput("");
     setLoading(true);
 
-    // assistant message placeholder (stream will fill it)
     const assistantMsg: Message = {
       id: crypto.randomUUID(),
       role: "assistant",
@@ -35,7 +42,6 @@ export default function ChatSection() {
     addMessage(assistantMsg);
 
     try {
-      // Call server streaming endpoint which uses the SDK server-side
       const res = await fetch("/api/generate-stream", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -45,14 +51,14 @@ export default function ChatSection() {
       if (!res.ok || !res.body) {
         const errBody = await res.text().catch(() => "");
         console.error("generate-stream failed", res.status, errBody);
-        useChatStore.setState((state) => {
-          const updated = state.messages.map((m) =>
+
+        useChatStore.setState((state) => ({
+          messages: state.messages.map((m) =>
             m.id === assistantMsg.id
               ? { ...m, text: "⚠️ No response from model" }
               : m
-          );
-          return { messages: updated };
-        });
+          ),
+        }));
         setLoading(false);
         return;
       }
@@ -63,30 +69,32 @@ export default function ChatSection() {
       let accumulated = "";
 
       while (!done) {
-        const { value, done: d } = await reader.read();
-        done = !!d;
+        const { value, done: streamDone } = await reader.read();
+        done = streamDone;
         if (value) {
           const chunk = decoder.decode(value);
           accumulated += chunk;
 
-          useChatStore.setState((state) => {
-            const updated = state.messages.map((m) =>
+          useChatStore.setState((state) => ({
+            messages: state.messages.map((m) =>
               m.id === assistantMsg.id ? { ...m, text: accumulated } : m
-            );
-            return { messages: updated };
-          });
+            ),
+          }));
         }
       }
     } catch (error) {
       console.error("Streaming error:", error);
-      useChatStore.setState((state) => {
-        const updated = state.messages.map((m) =>
+
+      useChatStore.setState((state) => ({
+        messages: state.messages.map((m) =>
           m.id === assistantMsg.id
-            ? { ...m, text: "⚠️ Something went wrong streaming the response" }
+            ? {
+                ...m,
+                text: "⚠️ Something went wrong streaming the response",
+              }
             : m
-        );
-        return { messages: updated };
-      });
+        ),
+      }));
     }
 
     setLoading(false);
