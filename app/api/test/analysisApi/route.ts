@@ -18,8 +18,8 @@ export async function POST(req: Request) {
         segments: [
           { label: "Crops", value: 45, color: "#6ddf6d" },
           { label: "Grassland", value: 30, color: "#9be87d" },
-          { label: "Dry Soil", value: 15, color: "#f5a742" },
-          { label: "Eroded", value: 10, color: "#e57373" },
+          { label: "Dry Soil", value: 15, color: "" },
+          { label: "Eroded", value: 10, color: "" },
         ],
       },
 

@@ -6,11 +6,23 @@ import type { GraphData } from "@/types/grounding/ApiDataanalysis";
 export default function GraphMessage({ graph }: { graph: GraphData }) {
   if (!graph) return null;
 
+  const fallbackColors = [
+    "#4caf50",
+    "#f44336",
+    "#2196f3",
+    "#ff9800",
+    "#9c27b0",
+    "#009688",
+  ];
+
   const data = graph.segments.map((s, i) => ({
     id: i,
     label: s.label,
     value: s.value,
-    color: s.color ?? undefined,
+    color:
+      s.color && s.color.trim() !== ""
+        ? s.color
+        : fallbackColors[i % fallbackColors.length],
   }));
 
   return (
