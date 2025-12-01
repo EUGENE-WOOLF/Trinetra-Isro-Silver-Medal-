@@ -1,54 +1,30 @@
-// src/app/.../AnalysisSection.tsx
 "use client";
 
 import { useRef, useState, useEffect } from "react";
 import { useImageStore } from "@/stores/imageStore";
 import GroundedImage from "@/components/GroundedImage";
 import { useDetectionStore } from "@/stores/useDetectionStore";
-import { fetchDetectionsForImage } from "@/lib/detectionsApi";
+import { useAnalysisStore } from "@/stores/apiCallAnalysisStore";
 
 export default function AnalysisSection() {
-  const { imageUrl, widthKm, heightKm, filename, parentId } = useImageStore();
+  const { imageUrl, widthKm, heightKm, filename } = useImageStore();
+  const { result } = useAnalysisStore();
 
-  const {
-    categories,
-    currentCategory,
-    setCategory,
-    data,
-    setAllDetections,
-    setLoading,
-    loading,
-  } = useDetectionStore();
+  const { categories, currentCategory, setCategory, data, mergeDetections } =
+    useDetectionStore();
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [containerSize, setContainerSize] = useState({ w: 0, h: 0 });
 
-  // 👉 Load detections from API whenever parentId changes
+  // Merge detections into store
   useEffect(() => {
-    if (!parentId) return; // ensures it is not null
+    if (!result?.groundingData) return;
+    mergeDetections(result.groundingData);
+  }, [result, mergeDetections]);
 
-    async function run() {
-      try {
-        setLoading(true);
-
-        // TS fix: parentId is definitely string inside this block
-        const res = await fetchDetectionsForImage(parentId as string);
-
-        setAllDetections(res.detections);
-      } catch (err) {
-        console.error("Detection fetch failed:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    run();
-  }, [parentId, setAllDetections, setLoading]);
-
-  // 👉 Measure container for Konva canvas scaling
+  // Measure only the IMAGE panel
   useEffect(() => {
     if (!containerRef.current) return;
-
     const update = () => {
       const rect = containerRef.current!.getBoundingClientRect();
       setContainerSize({ w: rect.width, h: rect.height });
@@ -61,14 +37,37 @@ export default function AnalysisSection() {
 
   return (
     <div className="flex-[1.4] bg-[#0f1624] rounded-2xl p-6 flex flex-col gap-4 overflow-hidden">
-      {/* CATEGORY TOGGLES */}
+      {/* CATEGORY CHIPS */}
       {categories.length > 0 && (
-        <div className="flex gap-3 mb-2">
+        <div
+          className="
+            flex gap-3 mb-2
+            overflow-x-auto overflow-y-hidden
+            whitespace-nowrap flex-nowrap
+            scrollbar-thin scrollbar-thumb-gray-700 scrollbar-track-transparent
+            w-full
+            pr-2
+          "
+        >
+          {/* NONE */}
+          <button
+            onClick={() => setCategory(null)}
+            className={`px-4 py-2 rounded-xl text-sm shrink-0 transition 
+            ${
+              currentCategory === null
+                ? "bg-blue-600 text-white"
+                : "bg-[#1a2333] text-gray-300"
+            }`}
+          >
+            None
+          </button>
+
           {categories.map((cat) => (
             <button
               key={cat}
               onClick={() => setCategory(cat)}
-              className={`px-4 py-2 rounded-xl text-sm transition ${
+              className={`px-4 py-2 rounded-xl text-sm shrink-0 transition 
+              ${
                 currentCategory === cat
                   ? "bg-blue-600 text-white"
                   : "bg-[#1a2333] text-gray-300"
@@ -80,20 +79,14 @@ export default function AnalysisSection() {
         </div>
       )}
 
-      {/* IMAGE VIEW */}
+      {/* IMAGE PANEL — now takes ALL remaining space */}
       <div
         ref={containerRef}
-        className="h-[55%] rounded-2xl bg-[#111827] overflow-hidden flex items-center justify-center"
+        className="flex-1 rounded-2xl bg-[#111827] overflow-hidden flex items-center justify-center"
       >
         {!imageUrl && <div className="text-gray-500">No image uploaded</div>}
 
-        {imageUrl && loading && (
-          <div className="text-gray-400 text-sm animate-pulse">
-            Detecting objects...
-          </div>
-        )}
-
-        {imageUrl && containerSize.w > 0 && !loading && (
+        {imageUrl && containerSize.w > 0 && (
           <GroundedImage
             imageUrl={imageUrl}
             containerWidth={containerSize.w}
@@ -102,10 +95,7 @@ export default function AnalysisSection() {
         )}
       </div>
 
-      {/* EMPTY RESULTS AREA */}
-      <div className="bg-[#111827] rounded-2xl p-4 flex-1" />
-
-      {/* METADATA */}
+      {/* META DATA */}
       <div className="bg-[#111827] rounded-2xl p-4">
         <div className="flex gap-3 flex-wrap">
           {widthKm && heightKm && (

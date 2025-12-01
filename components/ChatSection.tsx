@@ -1,29 +1,46 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { prettyLog } from "@/lib/devLogger";
+
 import { useChatStore } from "@/stores/chatStore";
+import { useImageStore } from "@/stores/imageStore";
+import { useAnalysisStore } from "@/stores/apiCallAnalysisStore";
+import { useConversationStore } from "@/stores/conversationStore";
+
+import { runAnalysis } from "@/lib/apiRunAnalysis";
+import GraphMessage from "./GraphMessage";
+
 import type { Message } from "@/stores/chatStore";
+import type { ChatMessageForModel } from "@/types/grounding/conversation";
 
 export default function ChatSection() {
-  const { messages, addMessage, loading, setLoading, reset } = useChatStore();
+  const { messages, addMessage, updateMessage, setLoading, reset } =
+    useChatStore();
+
+  const addConvMessage = useConversationStore((s) => s.addMessage);
+
   const [input, setInput] = useState("");
 
-  // -----------------------
-  // CLEAR CHAT WHEN LEAVING PAGE
-  // -----------------------
   useEffect(() => {
-    return () => {
-      reset(); // clear everything when component unmounts
-    };
+    return () => reset();
   }, [reset]);
 
-  // -----------------------
-  // SEND MESSAGE HANDLER
-  // -----------------------
   async function sendMessage() {
     if (!input.trim()) return;
 
+    const imageStore = useImageStore.getState();
+
+    if (!imageStore.imageUrl) {
+      console.warn("No image uploaded yet.");
+      return;
+    }
+
+    // -----------------------------------
+    // Add User message to UI
+    // -----------------------------------
     const userMsg: Message = {
       id: crypto.randomUUID(),
       role: "user",
@@ -31,70 +48,72 @@ export default function ChatSection() {
     };
     addMessage(userMsg);
 
+    // -----------------------------------
+    // Build MODEL-format user message
+    // ONLY place height & width appear
+    // -----------------------------------
+    const modelUserMessage: ChatMessageForModel = {
+      role: "user",
+      content: [
+        {
+          type: "image",
+          image: imageStore.imageUrl!,
+        },
+        {
+          type: "dimensions",
+          height: imageStore.heightKm!,
+          width: imageStore.widthKm!,
+        },
+        {
+          type: "text",
+          text: input,
+        },
+      ],
+    };
+
+    addConvMessage(modelUserMessage);
+
+    // Loading UI
     setInput("");
     setLoading(true);
 
-    const assistantMsg: Message = {
-      id: crypto.randomUUID(),
+    const assistantId = crypto.randomUUID();
+    addMessage({
+      id: assistantId,
       role: "assistant",
-      text: "",
+      text: "Analyzing...",
+      graph: null,
+    });
+
+    // -----------------------------------
+    // Payload sent to backend
+    // NO fileData anymore
+    // -----------------------------------
+    const payload = {
+      conversation: useConversationStore.getState().messages,
     };
-    addMessage(assistantMsg);
 
-    try {
-      const res = await fetch("/api/generate-stream", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: userMsg.text }),
+    prettyLog("🔥 Payload Sent to Backend", payload);
+
+    await runAnalysis(payload);
+
+    const fresh = useAnalysisStore.getState().result;
+
+    updateMessage(assistantId, {
+      text: fresh?.answer ?? "No answer received.",
+      graph: fresh?.graph ?? null,
+    });
+
+    if (fresh?.answer) {
+      addConvMessage({
+        role: "assistant",
+        content: [
+          {
+            type: "text",
+            text: fresh.answer,
+          },
+        ],
       });
-
-      if (!res.ok || !res.body) {
-        const errBody = await res.text().catch(() => "");
-        console.error("generate-stream failed", res.status, errBody);
-
-        useChatStore.setState((state) => ({
-          messages: state.messages.map((m) =>
-            m.id === assistantMsg.id
-              ? { ...m, text: "⚠️ No response from model" }
-              : m
-          ),
-        }));
-        setLoading(false);
-        return;
-      }
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let done = false;
-      let accumulated = "";
-
-      while (!done) {
-        const { value, done: streamDone } = await reader.read();
-        done = streamDone;
-        if (value) {
-          const chunk = decoder.decode(value);
-          accumulated += chunk;
-
-          useChatStore.setState((state) => ({
-            messages: state.messages.map((m) =>
-              m.id === assistantMsg.id ? { ...m, text: accumulated } : m
-            ),
-          }));
-        }
-      }
-    } catch (error) {
-      console.error("Streaming error:", error);
-
-      useChatStore.setState((state) => ({
-        messages: state.messages.map((m) =>
-          m.id === assistantMsg.id
-            ? {
-                ...m,
-                text: "⚠️ Something went wrong streaming the response",
-              }
-            : m
-        ),
-      }));
     }
 
     setLoading(false);
@@ -102,12 +121,8 @@ export default function ChatSection() {
 
   return (
     <div className="flex-1 bg-[#0f1624] rounded-2xl p-6 flex flex-col gap-4 overflow-hidden">
-      {/* Title */}
-      <div className="text-gray-200 text-lg font-medium flex items-center gap-2">
-        Chat
-      </div>
+      <div className="text-gray-200 text-lg font-medium">Chat</div>
 
-      {/* Messages */}
       <div className="flex-1 overflow-y-auto pr-1 space-y-4">
         <AnimatePresence>
           {messages.map((msg) => (
@@ -122,36 +137,25 @@ export default function ChatSection() {
                   : "bg-[#1a2333] text-gray-300 mr-auto max-w-[75%]"
               }`}
             >
-              {msg.text}
+              <div className="prose prose-invert max-w-none">
+                <ReactMarkdown>{msg.text}</ReactMarkdown>
+              </div>
+
+              {msg.graph && <GraphMessage graph={msg.graph} />}
             </motion.div>
           ))}
         </AnimatePresence>
-
-        {/* Typing Indicator */}
-        {loading && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="bg-[#1a2333] p-4 rounded-xl w-20 text-gray-400 text-sm"
-          >
-            <div className="flex gap-1">
-              <span className="animate-bounce">.</span>
-              <span className="animate-bounce delay-150">.</span>
-              <span className="animate-bounce delay-300">.</span>
-            </div>
-          </motion.div>
-        )}
       </div>
 
-      {/* Input */}
       <div className="flex items-center gap-3 mt-2">
         <input
           className="flex-1 bg-[#1a2333] rounded-xl p-3 text-gray-200 outline-none text-sm"
-          placeholder="Make a query"
+          placeholder="Ask something..."
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && sendMessage()}
         />
+
         <button
           onClick={sendMessage}
           className="bg-[#1a2333] rounded-xl w-10 h-10 flex items-center justify-center hover:bg-[#232f46] transition"
