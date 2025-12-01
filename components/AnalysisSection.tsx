@@ -16,16 +16,15 @@ export default function AnalysisSection() {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [containerSize, setContainerSize] = useState({ w: 0, h: 0 });
 
-  // 👉 Merge detections whenever a new analysis result arrives
+  // Merge detections into store
   useEffect(() => {
     if (!result?.groundingData) return;
     mergeDetections(result.groundingData);
   }, [result, mergeDetections]);
 
-  // Resize logic
+  // Measure only the IMAGE panel
   useEffect(() => {
     if (!containerRef.current) return;
-
     const update = () => {
       const rect = containerRef.current!.getBoundingClientRect();
       setContainerSize({ w: rect.width, h: rect.height });
@@ -38,7 +37,7 @@ export default function AnalysisSection() {
 
   return (
     <div className="flex-[1.4] bg-[#0f1624] rounded-2xl p-6 flex flex-col gap-4 overflow-hidden">
-      {/* CATEGORY TOGGLES */}
+      {/* CATEGORY CHIPS */}
       {categories.length > 0 && (
         <div
           className="
@@ -49,12 +48,12 @@ export default function AnalysisSection() {
             w-full
             pr-2
           "
-          style={{ maxWidth: "100%" }}
         >
-          {/* NONE TOGGLE */}
+          {/* NONE */}
           <button
             onClick={() => setCategory(null)}
-            className={`px-4 py-2 rounded-xl text-sm transition shrink-0 ${
+            className={`px-4 py-2 rounded-xl text-sm shrink-0 transition 
+            ${
               currentCategory === null
                 ? "bg-blue-600 text-white"
                 : "bg-[#1a2333] text-gray-300"
@@ -67,7 +66,8 @@ export default function AnalysisSection() {
             <button
               key={cat}
               onClick={() => setCategory(cat)}
-              className={`px-4 py-2 rounded-xl text-sm transition shrink-0 ${
+              className={`px-4 py-2 rounded-xl text-sm shrink-0 transition 
+              ${
                 currentCategory === cat
                   ? "bg-blue-600 text-white"
                   : "bg-[#1a2333] text-gray-300"
@@ -79,10 +79,10 @@ export default function AnalysisSection() {
         </div>
       )}
 
-      {/* IMAGE VIEW */}
+      {/* IMAGE PANEL — now takes ALL remaining space */}
       <div
         ref={containerRef}
-        className="h-[55%] rounded-2xl bg-[#111827] overflow-hidden flex items-center justify-center"
+        className="flex-1 rounded-2xl bg-[#111827] overflow-hidden flex items-center justify-center"
       >
         {!imageUrl && <div className="text-gray-500">No image uploaded</div>}
 
@@ -94,9 +94,6 @@ export default function AnalysisSection() {
           />
         )}
       </div>
-
-      {/* EMPTY SECTION FOR FUTURE CONTENT */}
-      <div className="bg-[#111827] rounded-2xl p-4 flex-1" />
 
       {/* META DATA */}
       <div className="bg-[#111827] rounded-2xl p-4">

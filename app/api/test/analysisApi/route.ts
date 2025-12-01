@@ -10,22 +10,21 @@ export async function POST(req: Request) {
     // ------------------------------------
     const mockGroundingData = [
       {
-        fish107: [
+        s1100000: [
           {
             id: "rock_01",
             category: "rock",
-            center: { x: 420, y: 300 },
+            center: { x: 700, y: 70 },
             size: { width: 160, height: 90 },
-            angle: 12,
-            score: 0.91,
+            angle: 0,
           },
           {
             id: "rock_02",
             category: "rock",
             center: { x: 500, y: 360 },
             size: { width: 140, height: 80 },
-            angle: -8,
-            score: 0.88,
+            angle: 0,
+            score: null,
           },
         ],
       },
@@ -33,10 +32,10 @@ export async function POST(req: Request) {
     const graphSample = {
       title: "Land Composition Breakdown",
       segments: [
-        { label: "Crops", value: 45, color: "#6ddf6d" },
-        { label: "Grassland", value: 30, color: "#9be87d" },
-        { label: "Dry Soil", value: 15, color: "" },
-        { label: "Eroded", value: 10, color: "" },
+        { label: "Crops", value: 45 },
+        { label: "Grassland", value: 30 },
+        { label: "Dry Soil", value: 15 },
+        { label: "Eroded", value: 10 },
       ],
     };
 
