@@ -18,7 +18,7 @@ interface DetectionState {
   data: Record<string, Detection[]>;
 
   setLoading: (val: boolean) => void;
-  setCategory: (cat: string) => void;
+  setCategory: (cat: string | null) => void; // <-- FIXED
   setDetections: (cat: string, detections: Detection[]) => void;
   setAllDetections: (payload: Record<string, Detection[]>) => void;
 }
@@ -31,7 +31,10 @@ export const useDetectionStore = create<DetectionState>((set) => ({
 
   setLoading: (val) => set({ loading: val }),
 
-  setCategory: (cat) => set({ currentCategory: cat }),
+  setCategory: (cat: string | null) =>
+    set({
+      currentCategory: cat,
+    }),
 
   setDetections: (cat, detections) =>
     set((state) => ({

@@ -1,51 +1,28 @@
-// src/app/.../AnalysisSection.tsx
 "use client";
 
 import { useRef, useState, useEffect } from "react";
 import { useImageStore } from "@/stores/imageStore";
 import GroundedImage from "@/components/GroundedImage";
 import { useDetectionStore } from "@/stores/useDetectionStore";
-import { fetchDetectionsForImage } from "@/lib/detectionsApi";
+import { useAnalysisStore } from "@/stores/apiCallAnalysisStore";
 
 export default function AnalysisSection() {
-  const { imageUrl, widthKm, heightKm, filename, parentId } = useImageStore();
+  const { imageUrl, widthKm, heightKm, filename } = useImageStore();
+  const { result } = useAnalysisStore();
 
-  const {
-    categories,
-    currentCategory,
-    setCategory,
-    data,
-    setAllDetections,
-    setLoading,
-    loading,
-  } = useDetectionStore();
+  const { categories, currentCategory, setCategory, data, setAllDetections } =
+    useDetectionStore();
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [containerSize, setContainerSize] = useState({ w: 0, h: 0 });
 
-  // 👉 Load detections from API whenever parentId changes
+  // Load detections from analysis store
   useEffect(() => {
-    if (!parentId) return; // ensures it is not null
+    if (!result?.groundingData) return;
+    setAllDetections(result.groundingData);
+  }, [result, setAllDetections]);
 
-    async function run() {
-      try {
-        setLoading(true);
-
-        // TS fix: parentId is definitely string inside this block
-        const res = await fetchDetectionsForImage(parentId as string);
-
-        setAllDetections(res.detections);
-      } catch (err) {
-        console.error("Detection fetch failed:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    run();
-  }, [parentId, setAllDetections, setLoading]);
-
-  // 👉 Measure container for Konva canvas scaling
+  // Resize logic
   useEffect(() => {
     if (!containerRef.current) return;
 
@@ -63,7 +40,26 @@ export default function AnalysisSection() {
     <div className="flex-[1.4] bg-[#0f1624] rounded-2xl p-6 flex flex-col gap-4 overflow-hidden">
       {/* CATEGORY TOGGLES */}
       {categories.length > 0 && (
-        <div className="flex gap-3 mb-2">
+        <div
+          className="
+            flex gap-3 mb-2
+            overflow-x-auto whitespace-nowrap
+            scrollbar-thin scrollbar-thumb-gray-700 scrollbar-track-transparent
+            pr-2
+          "
+        >
+          {/* NONE TOGGLE */}
+          <button
+            onClick={() => setCategory(null)}
+            className={`px-4 py-2 rounded-xl text-sm transition ${
+              currentCategory === null
+                ? "bg-blue-600 text-white"
+                : "bg-[#1a2333] text-gray-300"
+            }`}
+          >
+            None
+          </button>
+
           {categories.map((cat) => (
             <button
               key={cat}
@@ -87,13 +83,7 @@ export default function AnalysisSection() {
       >
         {!imageUrl && <div className="text-gray-500">No image uploaded</div>}
 
-        {imageUrl && loading && (
-          <div className="text-gray-400 text-sm animate-pulse">
-            Detecting objects...
-          </div>
-        )}
-
-        {imageUrl && containerSize.w > 0 && !loading && (
+        {imageUrl && containerSize.w > 0 && (
           <GroundedImage
             imageUrl={imageUrl}
             containerWidth={containerSize.w}
@@ -102,10 +92,8 @@ export default function AnalysisSection() {
         )}
       </div>
 
-      {/* EMPTY RESULTS AREA */}
       <div className="bg-[#111827] rounded-2xl p-4 flex-1" />
 
-      {/* METADATA */}
       <div className="bg-[#111827] rounded-2xl p-4">
         <div className="flex gap-3 flex-wrap">
           {widthKm && heightKm && (

@@ -21,5 +21,5 @@ export type Detection = {
 export type AnalysisResult = {
   answer: string | null;
   graph: GraphData | null;
-  groundingData: Array<Record<string, Detection[]>> | null;
+  groundingData: Record<string, Detection[]> | null;
 };
