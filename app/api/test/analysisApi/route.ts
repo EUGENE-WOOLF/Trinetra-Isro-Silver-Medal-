@@ -8,63 +8,45 @@ export async function POST(req: Request) {
     // --- Artificial delay for testing ---
     await new Promise((resolve) => setTimeout(resolve, 1500));
     // ------------------------------------
-    const mockGroundingData_1 = [
+    const mockGroundingData = [
       {
-        windTurbines: [
+        fish107: [
           {
-            id: "turbine_01",
-            category: "wind_turbine",
-            center: { x: 140, y: 180 },
-            size: { width: 70, height: 140 },
-            angle: 3,
-            score: 0.95,
+            id: "rock_01",
+            category: "rock",
+            center: { x: 420, y: 300 },
+            size: { width: 160, height: 90 },
+            angle: 12,
+            score: 0.91,
           },
           {
-            id: "turbine_02",
-            category: "wind_turbine",
-            center: { x: 210, y: 260 },
-            size: { width: 65, height: 135 },
-            angle: -2,
-            score: 0.92,
-          },
-        ],
-
-        solarPanels: [
-          {
-            id: "solar_01",
-            category: "solar_panel_block",
-            center: { x: 450, y: 330 },
-            size: { width: 200, height: 80 },
-            angle: 7,
-            score: 0.94,
-          },
-          {
-            id: "solar_02",
-            category: "solar_panel_block",
-            center: { x: 530, y: 380 },
-            size: { width: 180, height: 70 },
-            angle: -4,
-            score: 0.9,
+            id: "rock_02",
+            category: "rock",
+            center: { x: 500, y: 360 },
+            size: { width: 140, height: 80 },
+            angle: -8,
+            score: 0.88,
           },
         ],
       },
     ];
+    const graphSample = {
+      title: "Land Composition Breakdown",
+      segments: [
+        { label: "Crops", value: 45, color: "#6ddf6d" },
+        { label: "Grassland", value: 30, color: "#9be87d" },
+        { label: "Dry Soil", value: 15, color: "" },
+        { label: "Eroded", value: 10, color: "" },
+      ],
+    };
 
     const sampleMockResponse = {
       answer:
         "Vegetation density is high in the north-west region, with moderate barren land patches near the eastern side. Consider soil moisture mapping for better irrigation planning.",
 
-      graph: {
-        title: "Land Composition Breakdown",
-        segments: [
-          { label: "Crops", value: 45, color: "#6ddf6d" },
-          { label: "Grassland", value: 30, color: "#9be87d" },
-          { label: "Dry Soil", value: 15, color: "" },
-          { label: "Eroded", value: 10, color: "" },
-        ],
-      },
+      graph: graphSample,
 
-      groundingData: mockGroundingData_1,
+      groundingData: mockGroundingData,
     };
 
     const mockResponse = {
