@@ -1,21 +1,23 @@
 "use client";
 
 import ReactMarkdown from "react-markdown";
-import { useEffect, useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+
 import { useChatStore } from "@/stores/chatStore";
-import { runAnalysis } from "@/lib/apiRunAnalysis";
+import { useImageStore } from "@/stores/imageStore";
 import { useAnalysisStore } from "@/stores/apiCallAnalysisStore";
+import { runAnalysis } from "@/lib/apiRunAnalysis";
 import GraphMessage from "./GraphMessage";
 import type { Message } from "@/stores/chatStore";
 
 export default function ChatSection() {
-  const { messages, addMessage, updateMessage, loading, setLoading, reset } =
+  const { messages, addMessage, updateMessage, setLoading, reset } =
     useChatStore();
 
   const [input, setInput] = useState("");
 
-  // Reset chat when leaving the page
+  // Reset chat on unmount
   useEffect(() => {
     return () => reset();
   }, [reset]);
@@ -23,7 +25,9 @@ export default function ChatSection() {
   async function sendMessage() {
     if (!input.trim()) return;
 
-    // User message
+    // -----------------------------------
+    // 1. Add user message to UI
+    // -----------------------------------
     const userMsg: Message = {
       id: crypto.randomUUID(),
       role: "user",
@@ -34,7 +38,9 @@ export default function ChatSection() {
     setInput("");
     setLoading(true);
 
-    // Temporary assistant placeholder message
+    // -----------------------------------
+    // 2. Temporary assistant message
+    // -----------------------------------
     const assistantId = crypto.randomUUID();
     addMessage({
       id: assistantId,
@@ -43,13 +49,38 @@ export default function ChatSection() {
       graph: null,
     });
 
-    // Call API
-    await runAnalysis(userMsg.text);
+    // -----------------------------------
+    // 3. Build payload (prompt + fileData)
+    // -----------------------------------
+    // 3. Build payload (prompt + cleaned fileData)
+    const imageStore = useImageStore.getState();
 
-    // 🔥🔥 FIX: read fresh Zustand value after runAnalysis() finishes
+    // 🔥 Create clean backend-friendly payload
+    const fileData = {
+      parentId: imageStore.parentId,
+      imageUrl: imageStore.imageUrl,
+      widthKm: imageStore.widthKm,
+      heightKm: imageStore.heightKm,
+    };
+
+    // Temporary logging
+
+    const payload = {
+      prompt: userMsg.text,
+      fileData,
+    };
+
+    console.log("The look of the payload", payload);
+    // -----------------------------------
+    // 4. Send request to backend
+    // -----------------------------------
+    await runAnalysis(payload);
+
+    // -----------------------------------
+    // 5. Read fresh, updated state
+    // -----------------------------------
     const fresh = useAnalysisStore.getState().result;
 
-    // Update assistant message with actual model result
     updateMessage(assistantId, {
       text: fresh?.answer ?? "No answer received.",
       graph: fresh?.graph ?? null,

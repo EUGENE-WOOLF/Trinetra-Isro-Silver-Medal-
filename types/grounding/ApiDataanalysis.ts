@@ -15,7 +15,7 @@ export type Detection = {
   center: { x: number; y: number };
   size: { width: number; height: number };
   angle: number;
-  score: number;
+  score: 0.1;
 };
 
 export type AnalysisResult = {

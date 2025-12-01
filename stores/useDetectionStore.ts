@@ -25,7 +25,6 @@ interface DetectionState {
 
 export const useDetectionStore = create<DetectionState>((set) => ({
   loading: false,
-
   currentCategory: null,
   categories: [],
   data: {},
