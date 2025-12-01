@@ -1,5 +1,6 @@
 "use client";
 
+import ReactMarkdown from "react-markdown";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useChatStore } from "@/stores/chatStore";
@@ -122,7 +123,9 @@ export default function ChatSection() {
                   : "bg-[#1a2333] text-gray-300 mr-auto max-w-[75%]"
               }`}
             >
-              {msg.text}
+              <div className="prose prose-invert max-w-none">
+                <ReactMarkdown>{msg.text}</ReactMarkdown>
+              </div>
             </motion.div>
           ))}
         </AnimatePresence>
