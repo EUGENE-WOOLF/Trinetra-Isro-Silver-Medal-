@@ -100,9 +100,6 @@ export default function ChatSection() {
     setLoading(false);
   }
 
-  // -----------------------
-  // RENDER UI
-  // -----------------------
   return (
     <div className="flex-1 bg-[#0f1624] rounded-2xl p-6 flex flex-col gap-4 overflow-hidden">
       {/* Title */}

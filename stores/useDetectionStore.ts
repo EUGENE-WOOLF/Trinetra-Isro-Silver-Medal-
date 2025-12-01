@@ -18,11 +18,8 @@ interface DetectionState {
   data: Record<string, Detection[]>;
 
   setLoading: (val: boolean) => void;
-
   setCategory: (cat: string) => void;
-
   setDetections: (cat: string, detections: Detection[]) => void;
-
   setAllDetections: (payload: Record<string, Detection[]>) => void;
 }
 
