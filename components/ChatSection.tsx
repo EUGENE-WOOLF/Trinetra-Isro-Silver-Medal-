@@ -87,8 +87,6 @@ export default function ChatSection() {
     // 4. Prepare backend payload (conversation + image metadata)
     // -----------------------------------
     const fileData = {
-      parentId: imageStore.parentId,
-      imageUrl: imageStore.imageUrl,
       widthKm: imageStore.widthKm,
       heightKm: imageStore.heightKm,
     };
@@ -100,12 +98,11 @@ export default function ChatSection() {
       fileData,
     };
 
-    console.log("🔥 Payload sent to backend:", payload);
+    prettyLog("🔥 Payload sent to backend:", payload);
 
     // -----------------------------------
     // 5. Send to backend (runAnalysis)
     // -----------------------------------
-    console.log("🚀 Running analysis...", payload);
     await runAnalysis(payload);
 
     // -----------------------------------

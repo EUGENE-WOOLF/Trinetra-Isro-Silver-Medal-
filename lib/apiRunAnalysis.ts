@@ -4,8 +4,6 @@ import { ChatMessageForModel } from "@/types/grounding/conversation";
 export async function runAnalysis(payload: {
   conversation: ChatMessageForModel[];
   fileData: {
-    parentId: string | null;
-    imageUrl: string | null;
     widthKm: number | null;
     heightKm: number | null;
   };
@@ -25,9 +23,6 @@ export async function runAnalysis(payload: {
     if (!res.ok) throw new Error("Request failed");
 
     const data = await res.json();
-
-    // Debug log (optional)
-    console.log("📥 Backend Response:", data);
 
     store.setResult({
       answer: data.answer ?? null,
