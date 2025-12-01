@@ -1,10 +1,16 @@
+// src/lib/apiRunAnalysis.ts
 import { useAnalysisStore } from "@/stores/apiCallAnalysisStore";
+import { useDetectionStore } from "@/stores/useDetectionStore";
+import type { ChatMessageForModel } from "@/types/grounding/conversation";
 
-export async function runAnalysis(payload: any) {
-  const store = useAnalysisStore.getState();
+export async function runAnalysis(payload: {
+  conversation: ChatMessageForModel[];
+}) {
+  const analysisStore = useAnalysisStore.getState();
+  const detectionStore = useDetectionStore.getState();
 
-  store.setLoading(true);
-  store.setError(null);
+  analysisStore.setLoading(true);
+  analysisStore.setError(null);
 
   try {
     const res = await fetch("/api/test/analysisApi", {
@@ -17,21 +23,33 @@ export async function runAnalysis(payload: any) {
 
     const data = await res.json();
 
-    // FIX: flatten groundingData array → single object
+    // -----------------------------------------
+    // Normalize groundingData (backend returns array)
+    // -----------------------------------------
     const normalizedGrounding =
       Array.isArray(data.groundingData) && data.groundingData.length > 0
-        ? data.groundingData[0]
+        ? data.groundingData[0] // first object only
         : null;
 
-    store.setResult({
+    // -----------------------------------------
+    // Store analysis result
+    // -----------------------------------------
+    analysisStore.setResult({
       answer: data.answer ?? null,
       graph: data.graph ?? null,
       groundingData: normalizedGrounding,
     });
+
+    // -----------------------------------------
+    // Merge detections into detection store
+    // -----------------------------------------
+    if (normalizedGrounding) {
+      detectionStore.mergeDetections(normalizedGrounding);
+    }
   } catch (err: any) {
     console.error("❌ runAnalysis error:", err);
-    store.setError(err.message || "Unknown error");
+    analysisStore.setError(err.message || "Unknown error");
   } finally {
-    store.setLoading(false);
+    analysisStore.setLoading(false);
   }
 }

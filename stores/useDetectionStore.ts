@@ -18,23 +18,21 @@ interface DetectionState {
   data: Record<string, Detection[]>;
 
   setLoading: (val: boolean) => void;
-  setCategory: (cat: string | null) => void; // <-- FIXED
+  setCategory: (cat: string | null) => void;
   setDetections: (cat: string, detections: Detection[]) => void;
-  setAllDetections: (payload: Record<string, Detection[]>) => void;
+  mergeDetections: (payload: Record<string, Detection[]>) => void;
 }
 
 export const useDetectionStore = create<DetectionState>((set) => ({
   loading: false,
+
   currentCategory: null,
   categories: [],
   data: {},
 
   setLoading: (val) => set({ loading: val }),
 
-  setCategory: (cat: string | null) =>
-    set({
-      currentCategory: cat,
-    }),
+  setCategory: (cat) => set({ currentCategory: cat }),
 
   setDetections: (cat, detections) =>
     set((state) => ({
@@ -43,14 +41,25 @@ export const useDetectionStore = create<DetectionState>((set) => ({
       currentCategory: state.currentCategory ?? cat,
     })),
 
-  setAllDetections: (payload) =>
-    set(() => {
-      const cats = Object.keys(payload);
+  // ⭐ MERGE LOGIC HERE
+  mergeDetections: (payload) =>
+    set((state) => {
+      const mergedData = {
+        ...state.data,
+        ...payload,
+      };
+
+      const categories = Array.from(
+        new Set([...state.categories, ...Object.keys(payload)])
+      );
+
+      const newCurrent = state.currentCategory ?? categories[0] ?? null;
+
       return {
         loading: false,
-        data: payload,
-        categories: cats,
-        currentCategory: cats[0] ?? null,
+        data: mergedData,
+        categories,
+        currentCategory: newCurrent,
       };
     }),
 }));

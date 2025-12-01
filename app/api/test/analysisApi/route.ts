@@ -8,43 +8,43 @@ export async function POST(req: Request) {
     // --- Artificial delay for testing ---
     await new Promise((resolve) => setTimeout(resolve, 1500));
     // ------------------------------------
-    const mockGroundingData = [
+    const mockGroundingData_1 = [
       {
-        trees: [
+        windTurbines: [
           {
-            id: "tree_01",
-            category: "tree",
-            center: { x: 180, y: 120 },
-            size: { width: 90, height: 110 },
-            angle: 0,
-            score: 0.96,
+            id: "turbine_01",
+            category: "wind_turbine",
+            center: { x: 140, y: 180 },
+            size: { width: 70, height: 140 },
+            angle: 3,
+            score: 0.95,
           },
           {
-            id: "tree_02",
-            category: "tree",
-            center: { x: 260, y: 200 },
-            size: { width: 70, height: 95 },
-            angle: -5,
-            score: 0.93,
+            id: "turbine_02",
+            category: "wind_turbine",
+            center: { x: 210, y: 260 },
+            size: { width: 65, height: 135 },
+            angle: -2,
+            score: 0.92,
           },
         ],
 
-        rockFormations: [
+        solarPanels: [
           {
-            id: "rock_01",
-            category: "rock",
-            center: { x: 420, y: 300 },
-            size: { width: 160, height: 90 },
-            angle: 12,
-            score: 0.91,
+            id: "solar_01",
+            category: "solar_panel_block",
+            center: { x: 450, y: 330 },
+            size: { width: 200, height: 80 },
+            angle: 7,
+            score: 0.94,
           },
           {
-            id: "rock_02",
-            category: "rock",
-            center: { x: 500, y: 360 },
-            size: { width: 140, height: 80 },
-            angle: -8,
-            score: 0.88,
+            id: "solar_02",
+            category: "solar_panel_block",
+            center: { x: 530, y: 380 },
+            size: { width: 180, height: 70 },
+            angle: -4,
+            score: 0.9,
           },
         ],
       },
@@ -64,7 +64,7 @@ export async function POST(req: Request) {
         ],
       },
 
-      groundingData: mockGroundingData,
+      groundingData: mockGroundingData_1,
     };
 
     const mockResponse = {

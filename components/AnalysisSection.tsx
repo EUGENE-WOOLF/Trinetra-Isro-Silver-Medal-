@@ -10,17 +10,17 @@ export default function AnalysisSection() {
   const { imageUrl, widthKm, heightKm, filename } = useImageStore();
   const { result } = useAnalysisStore();
 
-  const { categories, currentCategory, setCategory, data, setAllDetections } =
+  const { categories, currentCategory, setCategory, data, mergeDetections } =
     useDetectionStore();
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [containerSize, setContainerSize] = useState({ w: 0, h: 0 });
 
-  // Load detections from analysis store
+  // 👉 Merge detections whenever a new analysis result arrives
   useEffect(() => {
     if (!result?.groundingData) return;
-    setAllDetections(result.groundingData);
-  }, [result, setAllDetections]);
+    mergeDetections(result.groundingData);
+  }, [result, mergeDetections]);
 
   // Resize logic
   useEffect(() => {
@@ -43,15 +43,18 @@ export default function AnalysisSection() {
         <div
           className="
             flex gap-3 mb-2
-            overflow-x-auto whitespace-nowrap
+            overflow-x-auto overflow-y-hidden
+            whitespace-nowrap flex-nowrap
             scrollbar-thin scrollbar-thumb-gray-700 scrollbar-track-transparent
+            w-full
             pr-2
           "
+          style={{ maxWidth: "100%" }}
         >
           {/* NONE TOGGLE */}
           <button
             onClick={() => setCategory(null)}
-            className={`px-4 py-2 rounded-xl text-sm transition ${
+            className={`px-4 py-2 rounded-xl text-sm transition shrink-0 ${
               currentCategory === null
                 ? "bg-blue-600 text-white"
                 : "bg-[#1a2333] text-gray-300"
@@ -64,7 +67,7 @@ export default function AnalysisSection() {
             <button
               key={cat}
               onClick={() => setCategory(cat)}
-              className={`px-4 py-2 rounded-xl text-sm transition ${
+              className={`px-4 py-2 rounded-xl text-sm transition shrink-0 ${
                 currentCategory === cat
                   ? "bg-blue-600 text-white"
                   : "bg-[#1a2333] text-gray-300"
@@ -92,8 +95,10 @@ export default function AnalysisSection() {
         )}
       </div>
 
+      {/* EMPTY SECTION FOR FUTURE CONTENT */}
       <div className="bg-[#111827] rounded-2xl p-4 flex-1" />
 
+      {/* META DATA */}
       <div className="bg-[#111827] rounded-2xl p-4">
         <div className="flex gap-3 flex-wrap">
           {widthKm && heightKm && (
