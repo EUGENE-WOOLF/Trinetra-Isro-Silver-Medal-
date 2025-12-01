@@ -1,3 +1,14 @@
+export type GraphSegment = {
+  label: string;
+  value: number;
+  color?: string;
+};
+
+export type GraphData = {
+  title: string;
+  segments: GraphSegment[];
+};
+
 export type Detection = {
   id: string;
   category: string;
@@ -7,20 +18,8 @@ export type Detection = {
   score: number;
 };
 
-// The whole API result
 export type AnalysisResult = {
   answer: string | null;
-
-  graph: {
-    title: string;
-    subtitle?: string;
-    segments: {
-      label: string;
-      value: number;
-      color?: string;
-    }[];
-  } | null;
-
-  // dynamic keys: planes, cars, boats, buildings, anything
+  graph: GraphData | null;
   groundingData: Array<Record<string, Detection[]>> | null;
 };

@@ -1,12 +1,13 @@
 "use client";
 
 import { create } from "zustand";
+import type { GraphData } from "@/types/grounding/graphAnalysis";
 
 export type Message = {
   id: string;
   role: "user" | "assistant";
   text: string;
-  graph?: any; // optional, for chart payload
+  graph?: GraphData | null;
 };
 
 interface ChatState {

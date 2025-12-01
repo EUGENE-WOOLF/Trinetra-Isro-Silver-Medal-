@@ -1,4 +1,5 @@
 import { useAnalysisStore } from "@/stores/apiCallAnalysisStore";
+
 export async function runAnalysis(prompt: string) {
   const store = useAnalysisStore.getState();
 
@@ -6,7 +7,7 @@ export async function runAnalysis(prompt: string) {
   store.setError(null);
 
   try {
-    const res = await fetch("/api/analysis", {
+    const res = await fetch("/api/test/analysisApi", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ prompt }),
@@ -16,7 +17,6 @@ export async function runAnalysis(prompt: string) {
 
     const data = await res.json();
 
-    // IMPORTANT: Normalize dynamic API data
     store.setResult({
       answer: data.answer ?? null,
       graph: data.graph ?? null,
