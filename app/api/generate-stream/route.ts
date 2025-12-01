@@ -15,6 +15,7 @@ export async function POST(req: Request) {
       contents: [{ role: "user", parts: [{ text: prompt }] }],
     });
 
+    console.log("result of the streaming resoponse:", result);
     // Create a stream for Next.js response
     const encoder = new TextEncoder();
     const stream = new ReadableStream({
