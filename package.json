@@ -17,6 +17,7 @@
     "@maptiler/sdk": "^3.9.0",
     "@mui/icons-material": "^7.3.5",
     "@mui/material": "^7.3.5",
+    "@mui/x-charts": "^8.20.0",
     "@supabase/supabase-js": "^2.86.0",
     "idb-keyval": "^6.2.2",
     "konva": "^10.0.12",
