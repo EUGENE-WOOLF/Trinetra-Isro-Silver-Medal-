@@ -1,13 +1,7 @@
 import { useAnalysisStore } from "@/stores/apiCallAnalysisStore";
 import { ChatMessageForModel } from "@/types/grounding/conversation";
 
-export async function runAnalysis(payload: {
-  conversation: ChatMessageForModel[];
-  fileData: {
-    widthKm: number | null;
-    heightKm: number | null;
-  };
-}) {
+export async function runAnalysis(payload: any) {
   const store = useAnalysisStore.getState();
 
   store.setLoading(true);
