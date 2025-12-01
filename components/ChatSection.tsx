@@ -3,21 +3,28 @@
 import ReactMarkdown from "react-markdown";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-
+import { prettyLog } from "@/lib/devLogger";
 import { useChatStore } from "@/stores/chatStore";
 import { useImageStore } from "@/stores/imageStore";
 import { useAnalysisStore } from "@/stores/apiCallAnalysisStore";
+import { useConversationStore } from "@/stores/conversationStore";
+
 import { runAnalysis } from "@/lib/apiRunAnalysis";
 import GraphMessage from "./GraphMessage";
+
 import type { Message } from "@/stores/chatStore";
+import type { ChatMessageForModel } from "@/types/grounding/conversation";
 
 export default function ChatSection() {
   const { messages, addMessage, updateMessage, setLoading, reset } =
     useChatStore();
 
+  const addConvMessage = useConversationStore((s) => s.addMessage);
+  const getConvMessages = useConversationStore((s) => s.messages);
+
   const [input, setInput] = useState("");
 
-  // Reset chat on unmount
+  // Reset chat UI on unmount (optional)
   useEffect(() => {
     return () => reset();
   }, [reset]);
@@ -26,7 +33,7 @@ export default function ChatSection() {
     if (!input.trim()) return;
 
     // -----------------------------------
-    // 1. Add user message to UI
+    // 1. Add UI user message (chat bubble)
     // -----------------------------------
     const userMsg: Message = {
       id: crypto.randomUUID(),
@@ -35,13 +42,40 @@ export default function ChatSection() {
     };
     addMessage(userMsg);
 
+    // -----------------------------------
+    // 2. Add MODEL-format user message to conversationStore
+    // -----------------------------------
+    const imageStore = useImageStore.getState();
+
+    const modelUserMessage: ChatMessageForModel = {
+      role: "user",
+      content: [
+        ...(imageStore.imageUrl
+          ? [
+              {
+                type: "image" as const,
+                image: imageStore.imageUrl,
+              },
+            ]
+          : []),
+        {
+          type: "text",
+          text: input,
+        },
+      ],
+    };
+
+    addConvMessage(modelUserMessage);
+
+    // -----------------------------------
+    // Setup UI for loading
+    // -----------------------------------
     setInput("");
     setLoading(true);
 
-    // -----------------------------------
-    // 2. Temporary assistant message
-    // -----------------------------------
     const assistantId = crypto.randomUUID();
+
+    // 3. Add assistant "Analyzing..." placeholder bubble
     addMessage({
       id: assistantId,
       role: "assistant",
@@ -50,12 +84,8 @@ export default function ChatSection() {
     });
 
     // -----------------------------------
-    // 3. Build payload (prompt + fileData)
+    // 4. Prepare backend payload (conversation + image metadata)
     // -----------------------------------
-    // 3. Build payload (prompt + cleaned fileData)
-    const imageStore = useImageStore.getState();
-
-    // 🔥 Create clean backend-friendly payload
     const fileData = {
       parentId: imageStore.parentId,
       imageUrl: imageStore.imageUrl,
@@ -63,21 +93,23 @@ export default function ChatSection() {
       heightKm: imageStore.heightKm,
     };
 
-    // Temporary logging
+    const conversation = getConvMessages;
 
     const payload = {
-      prompt: userMsg.text,
+      conversation,
       fileData,
     };
 
-    console.log("The look of the payload", payload);
+    console.log("🔥 Payload sent to backend:", payload);
+
     // -----------------------------------
-    // 4. Send request to backend
+    // 5. Send to backend (runAnalysis)
     // -----------------------------------
+    console.log("🚀 Running analysis...", payload);
     await runAnalysis(payload);
 
     // -----------------------------------
-    // 5. Read fresh, updated state
+    // 6. Read the updated analysis state
     // -----------------------------------
     const fresh = useAnalysisStore.getState().result;
 
@@ -85,6 +117,21 @@ export default function ChatSection() {
       text: fresh?.answer ?? "No answer received.",
       graph: fresh?.graph ?? null,
     });
+
+    // -----------------------------------
+    // 7. Add assistant reply back into conversationStore
+    // -----------------------------------
+    if (fresh?.answer) {
+      addConvMessage({
+        role: "assistant",
+        content: [
+          {
+            type: "text",
+            text: fresh.answer,
+          },
+        ],
+      });
+    }
 
     setLoading(false);
   }
@@ -118,7 +165,7 @@ export default function ChatSection() {
         </AnimatePresence>
       </div>
 
-      {/* Input */}
+      {/* Input Box */}
       <div className="flex items-center gap-3 mt-2">
         <input
           className="flex-1 bg-[#1a2333] rounded-xl p-3 text-gray-200 outline-none text-sm"

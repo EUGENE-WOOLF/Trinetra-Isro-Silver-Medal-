@@ -1,6 +1,15 @@
 import { useAnalysisStore } from "@/stores/apiCallAnalysisStore";
+import { ChatMessageForModel } from "@/types/grounding/conversation";
 
-export async function runAnalysis(payload: { prompt: string; fileData: any }) {
+export async function runAnalysis(payload: {
+  conversation: ChatMessageForModel[];
+  fileData: {
+    parentId: string | null;
+    imageUrl: string | null;
+    widthKm: number | null;
+    heightKm: number | null;
+  };
+}) {
   const store = useAnalysisStore.getState();
 
   store.setLoading(true);
