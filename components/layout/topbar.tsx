@@ -3,19 +3,25 @@
 import * as React from "react";
 import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
-import { Menu } from "lucide-react";
+import { Menu, Sprout, MessageSquare } from "lucide-react";
 import Button from "@mui/material/Button";
 import Avatar from "@mui/material/Avatar";
 import { useUIStore } from "@/stores/uiStore";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 export default function MenuAppBar() {
   const toggleSidebar = useUIStore((s) => s.toggleSidebar);
+  const pathname = usePathname();
+
+  // Determine which view user is currently in
+  const isAgriChat = pathname.startsWith("/agrichat");
 
   return (
     <Box
       sx={{
         width: "100%",
-        height: 56, // 🔥 professional navbar height
+        height: 56,
         px: 2,
         display: "flex",
         alignItems: "center",
@@ -27,7 +33,7 @@ export default function MenuAppBar() {
       <IconButton
         onClick={toggleSidebar}
         sx={{
-          width: 36, // 🔥 smaller button
+          width: 36,
           height: 36,
           background: "#162133",
           borderRadius: "10px",
@@ -38,53 +44,70 @@ export default function MenuAppBar() {
           "&:hover": { background: "#1e293b" },
         }}
       >
-        <Menu size={18} color="#82aaff" strokeWidth={2.2} />{" "}
-        {/* 🔥 smaller icon */}
+        <Menu size={18} color="#82aaff" strokeWidth={2.2} />
       </IconButton>
 
       {/* RIGHT SIDE */}
       <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
         {/* Go to Map */}
-        <Button
-          sx={{
-            textTransform: "none",
-            color: "#82aaff",
-            fontSize: "0.8rem", // 🔥 smaller text
-            borderRadius: "10px",
-            px: 1.8,
-            py: 0.6, // 🔥 smaller height
-            border: "1px solid #1e293b",
-            height: 32,
-            minWidth: "auto",
-            "&:hover": { background: "#1e293b" },
-          }}
-        >
-          🗺 Go to Map
-        </Button>
+        <Link href="/map" style={{ textDecoration: "none" }}>
+          <Button
+            sx={{
+              textTransform: "none",
+              color: "#82aaff",
+              fontSize: "0.8rem",
+              borderRadius: "10px",
+              px: 1.8,
+              py: 0.6,
+              border: "1px solid #1e293b",
+              height: 32,
+              minWidth: "auto",
+              "&:hover": { background: "#1e293b" },
+            }}
+          >
+            🗺 Go to Map
+          </Button>
+        </Link>
 
-        {/* Upload */}
-        <Button
-          sx={{
-            textTransform: "none",
-            color: "#82aaff",
-            fontSize: "0.8rem",
-            borderRadius: "10px",
-            px: 1.8,
-            py: 0.6,
-            border: "1px solid #1e293b",
-            height: 32,
-            minWidth: "auto",
-            "&:hover": { background: "#1e293b" },
-          }}
+        {/* 🔥 Chat Toggle Button */}
+        <Link
+          href={isAgriChat ? "/chat" : "/agrichat"}
+          style={{ textDecoration: "none" }}
         >
-          ⬆ Upload New
-        </Button>
+          <Button
+            sx={{
+              textTransform: "none",
+              color: "#82aaff",
+              fontSize: "0.8rem",
+              borderRadius: "10px",
+              px: 1.8,
+              py: 0.6,
+              border: "1px solid #1e293b",
+              height: 32,
+              minWidth: "auto",
+              display: "flex",
+              alignItems: "center",
+              gap: 0.6,
+              "&:hover": { background: "#1e293b" },
+            }}
+          >
+            {isAgriChat ? (
+              <>
+                <MessageSquare size={16} /> Normal Chat
+              </>
+            ) : (
+              <>
+                <Sprout size={16} /> Agrichat
+              </>
+            )}
+          </Button>
+        </Link>
 
         {/* Avatar */}
         <Avatar
           src="https://api.dicebear.com/7.x/thumbs/svg?seed=Woolf"
           sx={{
-            width: 34, // 🔥 clean professional avatar size
+            width: 34,
             height: 34,
             border: "2px solid #1e293b",
           }}

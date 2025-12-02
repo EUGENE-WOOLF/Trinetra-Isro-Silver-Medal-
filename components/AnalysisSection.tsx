@@ -82,7 +82,7 @@ export default function AnalysisSection() {
       {/* IMAGE PANEL — now takes ALL remaining space */}
       <div
         ref={containerRef}
-        className="flex-1 rounded-2xl bg-[#111827] overflow-hidden flex items-center justify-center"
+        className="flex-1 rounded-2xl  bg-[#111827] overflow-hidden flex items-center justify-center"
       >
         {!imageUrl && <div className="text-gray-500">No image uploaded</div>}
 
@@ -95,8 +95,7 @@ export default function AnalysisSection() {
         )}
       </div>
 
-      {/* META DATA */}
-      <div className="bg-[#111827] rounded-2xl p-4">
+      <div className="bg-[#111827]   rounded-2xl p-4">
         <div className="flex gap-3 flex-wrap">
           {widthKm && heightKm && (
             <span className="bg-[#1a2333] px-4 py-2 rounded-xl text-gray-300 text-xs">

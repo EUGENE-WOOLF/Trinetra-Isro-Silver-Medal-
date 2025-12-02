@@ -10,9 +10,9 @@ import Divider from "@mui/material/Divider";
 import { useUIStore } from "@/stores/uiStore";
 
 const historyMock = [
-  { id: 1, text: "You know, we was proud of you...", date: "Jul 24" },
-  { id: 2, text: "You know, we was proud of you...", date: "Jul 24" },
-  { id: 3, text: "You know, we was proud of you...", date: "Jul 24" },
+  { id: 1, text: "idea1.", date: "Jul 24" },
+  { id: 2, text: "idea2.", date: "Jul 24" },
+  { id: 3, text: "idea3.", date: "Jul 24" },
 ];
 
 export default function HistorySidebar() {
