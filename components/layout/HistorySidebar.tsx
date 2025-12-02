@@ -7,17 +7,21 @@ import IconButton from "@mui/material/IconButton";
 import CloseIcon from "@mui/icons-material/Close";
 import TextField from "@mui/material/TextField";
 import Divider from "@mui/material/Divider";
-import { useUIStore } from "@/stores/uiStore";
 
-const historyMock = [
-  { id: 1, text: "idea1.", date: "Jul 24" },
-  { id: 2, text: "idea2.", date: "Jul 24" },
-  { id: 3, text: "idea3.", date: "Jul 24" },
-];
+import { useUIStore } from "@/stores/uiStore";
+import { useSessionStore } from "@/stores/forHistory/sessionStore";
+
+// 🚀 Placeholder (you will implement this next)
+function loadSession(sessionId: string) {
+  console.log("LOAD SESSION →", sessionId);
+  // Implement Supabase restore logic later
+}
 
 export default function HistorySidebar() {
   const sidebarOpen = useUIStore((s) => s.sidebarOpen);
   const closeSidebar = useUIStore((s) => s.closeSidebar);
+
+  const sessions = useSessionStore((s) => s.sessions);
 
   return (
     <Drawer
@@ -26,8 +30,8 @@ export default function HistorySidebar() {
       onClose={closeSidebar}
       PaperProps={{
         sx: {
-          width: 320, // 🔥 Sleek width
-          background: "#0f1624", // 🔥 prettier dark tone
+          width: 320,
+          background: "#0f1624",
           color: "#d1d5db",
           p: 2.5,
           borderRight: "1px solid #1f2937",
@@ -89,11 +93,18 @@ export default function HistorySidebar() {
 
       <Divider sx={{ opacity: 0.1, mb: 2 }} />
 
-      {/* History Items */}
+      {/* SESSION LIST */}
       <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-        {historyMock.map((item) => (
+        {sessions.length === 0 && (
+          <Typography sx={{ color: "#6b7280", fontSize: "0.9rem" }}>
+            No history yet
+          </Typography>
+        )}
+
+        {sessions.map((session) => (
           <Box
-            key={item.id}
+            key={session.id}
+            onClick={() => loadSession(session.id)}
             sx={{
               background: "#1a2333",
               p: 1.5,
@@ -115,7 +126,7 @@ export default function HistorySidebar() {
                 color: "#d1d5db",
               }}
             >
-              {item.text}
+              {session.title}
             </Typography>
 
             <Typography
@@ -128,7 +139,10 @@ export default function HistorySidebar() {
                 fontSize: "0.75rem",
               }}
             >
-              {item.date}
+              {new Date(session.createdAt).toLocaleDateString("en-US", {
+                month: "short",
+                day: "numeric",
+              })}
             </Typography>
           </Box>
         ))}

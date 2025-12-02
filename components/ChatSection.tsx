@@ -9,6 +9,7 @@ import { useChatStore } from "@/stores/chatStore";
 import { useImageStore } from "@/stores/imageStore";
 import { useAnalysisStore } from "@/stores/apiCallAnalysisStore";
 import { useConversationStore } from "@/stores/conversationStore";
+import { useHistoryStore } from "@/stores/forHistory/history";
 
 import { runAnalysis } from "@/lib/apiRunAnalysis";
 import GraphMessage from "./GraphMessage";
@@ -22,10 +23,9 @@ export default function ChatSection() {
     useChatStore();
 
   const addConvMessage = useConversationStore((s) => s.addMessage);
+  const addToHistory = useHistoryStore((s) => s.addToHistory);
 
   const [input, setInput] = useState("");
-
-  // ⭐ Banner: visible only at start
   const [showBanner, setShowBanner] = useState(true);
 
   useEffect(() => {
@@ -35,17 +35,15 @@ export default function ChatSection() {
   async function sendMessage() {
     if (!input.trim()) return;
 
-    // ⭐ Auto-hide banner on first message
     setShowBanner(false);
 
     const imageStore = useImageStore.getState();
-
     if (!imageStore.imageUrl) {
       console.warn("No image uploaded yet.");
       return;
     }
 
-    // Add user message
+    // UI message
     const userMsg: Message = {
       id: crypto.randomUUID(),
       role: "user",
@@ -53,7 +51,7 @@ export default function ChatSection() {
     };
     addMessage(userMsg);
 
-    // Model-format message
+    // MODEL message
     const modelUserMessage: ChatMessageForModel = {
       role: "user",
       content: [
@@ -68,13 +66,12 @@ export default function ChatSection() {
     };
 
     addConvMessage(modelUserMessage);
+    addToHistory(modelUserMessage);
 
     setInput("");
     setLoading(true);
 
     const assistantId = crypto.randomUUID();
-
-    // Temporary loader message
     addMessage({
       id: assistantId,
       role: "assistant",
@@ -82,8 +79,9 @@ export default function ChatSection() {
       graph: null,
     });
 
+    // REAL PAYLOAD → using history store
     const payload = {
-      conversation: useConversationStore.getState().messages,
+      conversation: useHistoryStore.getState().history,
     };
 
     prettyLog("🔥 Payload Sent to Backend", payload);
@@ -92,14 +90,15 @@ export default function ChatSection() {
 
     const fresh = useAnalysisStore.getState().result;
 
-    // Update assistant response
+    // Update assistant UI
     updateMessage(assistantId, {
       text: fresh?.answer ?? "No answer received.",
       graph: fresh?.graph ?? null,
     });
 
+    // Add assistant response to history
     if (fresh?.answer) {
-      addConvMessage({
+      addToHistory({
         role: "assistant",
         content: [{ type: "text", text: fresh.answer }],
       });
@@ -112,7 +111,7 @@ export default function ChatSection() {
     <div className="flex-1 bg-[#0f1624] rounded-2xl p-6 flex flex-col gap-4 overflow-hidden">
       <div className="text-gray-200 text-lg font-medium">Chat</div>
 
-      {/* ⭐ YES / NO BANNER */}
+      {/* Banner */}
       <AnimatePresence>
         {showBanner && (
           <motion.div
@@ -130,29 +129,25 @@ export default function ChatSection() {
             "
           >
             <span className="opacity-90">
-              Working on agriculture or vegetation insights? Switch to AgriChat
-              for a crop & soil–optimized analysis experience.
+              Working on agriculture? Switch to AgriChat for crop-optimized
+              analysis.
             </span>
 
-            <div className="flex items-center gap-2">
-              {/* NO → hide banner */}
-              <button
-                onClick={() => setShowBanner(false)}
-                className="
+            <button
+              onClick={() => setShowBanner(false)}
+              className="
                   px-3 py-1 rounded-lg text-sm 
                   bg-[#1a2333] border border-white/10
-                  hover:bg-[#232f46] 
-                  transition
+                  hover:bg-[#232f46] transition
                 "
-              >
-                Ok
-              </button>
-            </div>
+            >
+              Ok
+            </button>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* CHAT MESSAGES */}
+      {/* Conversation */}
       <div className="flex-1 overflow-y-auto pr-1 space-y-4 mt-2">
         <AnimatePresence>
           {messages.map((msg) => (
@@ -167,7 +162,6 @@ export default function ChatSection() {
                   : "bg-[#1a2333] text-gray-300 mr-auto max-w-[75%]"
               }`}
             >
-              {/* TEXT OR LOADER */}
               {msg.text === "_loading_" ? (
                 <TypingLoader />
               ) : (
@@ -182,7 +176,7 @@ export default function ChatSection() {
         </AnimatePresence>
       </div>
 
-      {/* INPUT */}
+      {/* Input */}
       <div className="flex items-center gap-3 mt-2">
         <input
           className="flex-1 bg-[#1a2333] rounded-xl p-3 text-gray-200 outline-none text-sm"

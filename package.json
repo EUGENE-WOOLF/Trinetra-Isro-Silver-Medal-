@@ -20,6 +20,7 @@
     "@mui/x-charts": "^8.20.0",
     "@supabase/supabase-js": "^2.86.0",
     "idb-keyval": "^6.2.2",
+    "js-cookie": "^3.0.5",
     "konva": "^10.0.12",
     "lucide-react": "^0.555.0",
     "motion": "^12.23.24",

@@ -6,18 +6,22 @@ import { motion, AnimatePresence } from "framer-motion";
 
 import { useChatStore } from "@/stores/chatStore";
 import { useConversationStore } from "@/stores/conversationStore";
+import { useHistoryStore } from "@/stores/forHistory/history";
 import { useImageStore } from "@/stores/imageStore";
 import { useAnalysisStore } from "@/stores/apiCallAnalysisStore";
 
 import { runAnalysis } from "@/lib/apiRunAnalysis";
 import GraphMessage from "./GraphMessage";
+
 import type { Message } from "@/stores/chatStore";
 import type { ChatMessageForModel } from "@/types/grounding/conversation";
 
 export default function ChatSectionAgriChat() {
   const { messages, addMessage, updateMessage, setLoading, reset } =
     useChatStore();
+
   const addConvMessage = useConversationStore((s) => s.addMessage);
+  const addToHistory = useHistoryStore((s) => s.addToHistory);
 
   const [input, setInput] = useState("");
 
@@ -31,7 +35,7 @@ export default function ChatSectionAgriChat() {
     const imageStore = useImageStore.getState();
     if (!imageStore.imageUrl) return;
 
-    // UI message
+    // UI
     const userMsg: Message = {
       id: crypto.randomUUID(),
       role: "user",
@@ -39,7 +43,7 @@ export default function ChatSectionAgriChat() {
     };
     addMessage(userMsg);
 
-    // Model-format message
+    // MODEL
     const modelUserMessage: ChatMessageForModel = {
       role: "user",
       content: [
@@ -54,6 +58,8 @@ export default function ChatSectionAgriChat() {
     };
 
     addConvMessage(modelUserMessage);
+    addToHistory(modelUserMessage);
+
     setInput("");
     setLoading(true);
 
@@ -66,21 +72,20 @@ export default function ChatSectionAgriChat() {
     });
 
     const payload = {
-      conversation: useConversationStore.getState().messages,
+      conversation: useHistoryStore.getState().history,
     };
 
     await runAnalysis(payload);
 
     const fresh = useAnalysisStore.getState().result;
 
-    // Update assistant response
     updateMessage(assistantId, {
       text: fresh?.answer ?? "No answer received.",
       graph: fresh?.graph ?? null,
     });
 
     if (fresh?.answer) {
-      addConvMessage({
+      addToHistory({
         role: "assistant",
         content: [{ type: "text", text: fresh.answer }],
       });
@@ -92,10 +97,10 @@ export default function ChatSectionAgriChat() {
   return (
     <div
       className="
-      flex-1 bg-[#0e2518] rounded-2xl p-6 
-      flex flex-col gap-4 overflow-hidden 
-      border border-green-900/40 shadow-lg
-    "
+        flex-1 bg-[#0e2518] rounded-2xl p-6 
+        flex flex-col gap-4 overflow-hidden 
+        border border-green-900/40 shadow-lg
+      "
     >
       <div className="text-green-200 text-lg font-medium">Agrichat</div>
 
