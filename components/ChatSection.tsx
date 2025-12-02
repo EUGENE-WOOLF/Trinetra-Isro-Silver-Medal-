@@ -12,6 +12,7 @@ import { useConversationStore } from "@/stores/conversationStore";
 
 import { runAnalysis } from "@/lib/apiRunAnalysis";
 import GraphMessage from "./GraphMessage";
+import TypingLoader from "./TypingLoader";
 
 import type { Message } from "@/stores/chatStore";
 import type { ChatMessageForModel } from "@/types/grounding/conversation";
@@ -24,12 +25,18 @@ export default function ChatSection() {
 
   const [input, setInput] = useState("");
 
+  // ⭐ Banner: visible only at start
+  const [showBanner, setShowBanner] = useState(true);
+
   useEffect(() => {
     return () => reset();
   }, [reset]);
 
   async function sendMessage() {
     if (!input.trim()) return;
+
+    // ⭐ Auto-hide banner on first message
+    setShowBanner(false);
 
     const imageStore = useImageStore.getState();
 
@@ -38,9 +45,7 @@ export default function ChatSection() {
       return;
     }
 
-    // -----------------------------------
-    // Add User message to UI
-    // -----------------------------------
+    // Add user message
     const userMsg: Message = {
       id: crypto.randomUUID(),
       role: "user",
@@ -48,47 +53,35 @@ export default function ChatSection() {
     };
     addMessage(userMsg);
 
-    // -----------------------------------
-    // Build MODEL-format user message
-    // ONLY place height & width appear
-    // -----------------------------------
+    // Model-format message
     const modelUserMessage: ChatMessageForModel = {
       role: "user",
       content: [
-        {
-          type: "image",
-          image: imageStore.imageUrl!,
-        },
+        { type: "image", image: imageStore.imageUrl! },
         {
           type: "dimensions",
           height: imageStore.heightKm!,
           width: imageStore.widthKm!,
         },
-        {
-          type: "text",
-          text: input,
-        },
+        { type: "text", text: input },
       ],
     };
 
     addConvMessage(modelUserMessage);
 
-    // Loading UI
     setInput("");
     setLoading(true);
 
     const assistantId = crypto.randomUUID();
+
+    // Temporary loader message
     addMessage({
       id: assistantId,
       role: "assistant",
-      text: "Analyzing...",
+      text: "_loading_",
       graph: null,
     });
 
-    // -----------------------------------
-    // Payload sent to backend
-    // NO fileData anymore
-    // -----------------------------------
     const payload = {
       conversation: useConversationStore.getState().messages,
     };
@@ -99,6 +92,7 @@ export default function ChatSection() {
 
     const fresh = useAnalysisStore.getState().result;
 
+    // Update assistant response
     updateMessage(assistantId, {
       text: fresh?.answer ?? "No answer received.",
       graph: fresh?.graph ?? null,
@@ -107,12 +101,7 @@ export default function ChatSection() {
     if (fresh?.answer) {
       addConvMessage({
         role: "assistant",
-        content: [
-          {
-            type: "text",
-            text: fresh.answer,
-          },
-        ],
+        content: [{ type: "text", text: fresh.answer }],
       });
     }
 
@@ -123,7 +112,48 @@ export default function ChatSection() {
     <div className="flex-1 bg-[#0f1624] rounded-2xl p-6 flex flex-col gap-4 overflow-hidden">
       <div className="text-gray-200 text-lg font-medium">Chat</div>
 
-      <div className="flex-1 overflow-y-auto pr-1 space-y-4">
+      {/* ⭐ YES / NO BANNER */}
+      <AnimatePresence>
+        {showBanner && (
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.25 }}
+            className="
+              w-full p-4 rounded-xl 
+              bg-gradient-to-r from-green-600/20 to-blue-600/20 
+              border border-white/10
+              text-gray-200 text-sm
+              flex items-center justify-between
+              mt-1
+            "
+          >
+            <span className="opacity-90">
+              Working on agriculture or vegetation insights? Switch to AgriChat
+              for a crop & soil–optimized analysis experience.
+            </span>
+
+            <div className="flex items-center gap-2">
+              {/* NO → hide banner */}
+              <button
+                onClick={() => setShowBanner(false)}
+                className="
+                  px-3 py-1 rounded-lg text-sm 
+                  bg-[#1a2333] border border-white/10
+                  hover:bg-[#232f46] 
+                  transition
+                "
+              >
+                Ok
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* CHAT MESSAGES */}
+      <div className="flex-1 overflow-y-auto pr-1 space-y-4 mt-2">
         <AnimatePresence>
           {messages.map((msg) => (
             <motion.div
@@ -137,9 +167,14 @@ export default function ChatSection() {
                   : "bg-[#1a2333] text-gray-300 mr-auto max-w-[75%]"
               }`}
             >
-              <div className="prose prose-invert max-w-none">
-                <ReactMarkdown>{msg.text}</ReactMarkdown>
-              </div>
+              {/* TEXT OR LOADER */}
+              {msg.text === "_loading_" ? (
+                <TypingLoader />
+              ) : (
+                <div className="prose prose-invert max-w-none">
+                  <ReactMarkdown>{msg.text}</ReactMarkdown>
+                </div>
+              )}
 
               {msg.graph && <GraphMessage graph={msg.graph} />}
             </motion.div>
@@ -147,6 +182,7 @@ export default function ChatSection() {
         </AnimatePresence>
       </div>
 
+      {/* INPUT */}
       <div className="flex items-center gap-3 mt-2">
         <input
           className="flex-1 bg-[#1a2333] rounded-xl p-3 text-gray-200 outline-none text-sm"
