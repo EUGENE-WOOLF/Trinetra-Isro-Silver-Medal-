@@ -122,7 +122,7 @@ export default function ChatSection() {
             transition={{ duration: 0.25 }}
             className="
               w-full p-4 rounded-xl 
-              bg-gradient-to-r from-green-600/20 to-blue-600/20 
+               from-green-600/20 to-blue-600/20 
               border border-white/10
               text-gray-200 text-sm
               flex items-center justify-between
