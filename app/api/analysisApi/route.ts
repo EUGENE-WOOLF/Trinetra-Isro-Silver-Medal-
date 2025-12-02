@@ -10,7 +10,6 @@ export async function POST(req: Request) {
       body: JSON.stringify({ conversation }),
     });
 
-    // You MUST parse the JSON before returning
     const data = await result.json();
 
     return NextResponse.json(data);
