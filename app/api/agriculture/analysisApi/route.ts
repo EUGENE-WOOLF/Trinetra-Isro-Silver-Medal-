@@ -4,7 +4,7 @@ export async function POST(req: Request) {
   try {
     const { conversation } = await req.json();
 
-    const result = await fetch(process.env.BACKEND_URL + "/agriculture", {
+    const result = await fetch(process.env.BACKEND_URL + "/agriculture ", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ conversation }),
