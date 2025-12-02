@@ -20,7 +20,7 @@ export default function Home() {
         <p className="text-sm tracking-wide uppercase opacity-90">
           GeoNLI: Geographic Natural Language Interface
         </p>
-        <h1 className="text-4xl md:text-6xl font-bold mt-4">IIT Kanpur</h1>
+        <h1 className="text-4xl md:text-6xl font-bold mt-4">TRINETRA</h1>
         AI powered chatbot for Geospatial Analysis
         <Link href="/map">
           <button className="mt-6 flex items-center gap-2 rounded-full border border-white px-6 py-3 text-sm uppercase tracking-wide hover:bg-white hover:text-black transition">
