@@ -1,39 +1,50 @@
 "use client";
 
 import { useState } from "react";
-
-import UploadModal from "@/components/upload/UploadModal";
 import MapContainer from "@/components/map/MapTilerMap";
+import UploadModal from "@/components/upload/UploadModal";
+import CaptureButton from "@/components/capture/CaptureButton";
 import { Upload } from "lucide-react";
 
 export default function MapPage() {
   const [openUpload, setOpenUpload] = useState(false);
+  const [capturedFile, setCapturedFile] = useState<File | null>(null);
 
-  function handleUploaded(data: any) {
-    console.log("Uploaded:", data);
-    // You can save to Zustand here
-    // useAnalysisStore.getState().setImage(data)
+  function handleCapture(file: File) {
+    setCapturedFile(file);
+    setOpenUpload(true);
   }
+
+  function handleOpenEmptyUpload() {
+    setCapturedFile(null);
+    setOpenUpload(true);
+  }
+
   return (
     <div className="relative w-full h-screen">
-      <MapContainer />s
+      {/* Map viewport */}
+      <MapContainer />
+
+      {/* Normal upload button */}
       <button
-        onClick={() => setOpenUpload(true)}
-        className="
-          absolute bottom-6 left-1/2 -translate-x-1/2 z-50
-          flex items-center gap-2
-          px-6 py-3
-          bg-black text-white
-          rounded-full
-          shadow-[0_6px_16px_rgba(0,0,0,0.25)]
-          hover:bg-neutral-900
-          transition
-        "
+        onClick={handleOpenEmptyUpload}
+        className="absolute bottom-6 left-1/2 -translate-x-1/2 z-50
+                   flex items-center gap-2 px-6 py-3 bg-black text-white 
+                   rounded-full shadow-xl hover:bg-neutral-900 transition"
       >
-        <Upload size={20} strokeWidth={2} />
-        <span className="text-[15px] font-medium">Upload</span>
+        <Upload size={20} />
+        <span className="text-sm font-medium">Upload from device</span>
       </button>
-      <UploadModal open={openUpload} onClose={() => setOpenUpload(false)} />
+
+      {/* Manual capture button (screen-shot) */}
+      <CaptureButton onCapture={handleCapture} />
+
+      {/* Upload modal (works for both file upload and capture) */}
+      <UploadModal
+        open={openUpload}
+        onClose={() => setOpenUpload(false)}
+        initialFile={capturedFile}
+      />
     </div>
   );
 }

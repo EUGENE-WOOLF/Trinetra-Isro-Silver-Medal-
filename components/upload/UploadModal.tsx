@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import UploadDropzone from "./UploadDropzone";
@@ -20,34 +20,57 @@ import { useDetectionStore } from "@/stores/useDetectionStore";
 interface UploadModalProps {
   open: boolean;
   onClose: () => void;
+  initialFile?: File | null; // ⭐ used for screenshot → auto fill
 }
 
-export default function UploadModal({ open, onClose }: UploadModalProps) {
+export default function UploadModal({
+  open,
+  onClose,
+  initialFile,
+}: UploadModalProps) {
   const router = useRouter();
 
   const setImage = useImageStore((s) => s.setImage);
   const setSessions = useSessionStore((s) => s.setSessions);
 
   const [step, setStep] = useState<1 | 2>(1);
-  const [file, setFile] = useState<File | null>(null);
+  const [file, setFile] = useState<File | null>(initialFile || null);
   const [lengthKm, setLengthKm] = useState("");
   const [widthKm, setWidthKm] = useState("");
+
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
+  // ⭐ Auto-advance to Step 2 when a screenshot is sent
+  useEffect(() => {
+    if (initialFile) {
+      setFile(initialFile);
+      setStep(2);
+    }
+  }, [initialFile]);
+
   if (!open) return null;
 
+  // -----------------------------
+  // Step 1 → File selected
+  // -----------------------------
   function handleFileSelect(f: File) {
     setFile(f);
     setStep(2);
   }
 
+  // -----------------------------
+  // Validation for dimensions
+  // -----------------------------
   function isValidInput() {
     const l = Number(lengthKm);
     const w = Number(widthKm);
     return l > 0 && w > 0 && l <= 20 && w <= 20;
   }
 
+  // -----------------------------
+  // Upload to Supabase
+  // -----------------------------
   async function handleNext() {
     if (!file || !isValidInput()) return;
 
@@ -55,6 +78,7 @@ export default function UploadModal({ open, onClose }: UploadModalProps) {
     setUploading(true);
 
     try {
+      // Upload file to storage
       const { path } = await uploadFile(file);
 
       let publicUrl = getPublicUrl(path);
@@ -65,7 +89,7 @@ export default function UploadModal({ open, onClose }: UploadModalProps) {
       const lengthNum = Number(lengthKm);
       const widthNum = Number(widthKm);
 
-      // Insert image metadata
+      // Insert into "images" table
       const { data: inserted, error } = await supabase
         .from("images")
         .insert({
@@ -81,10 +105,10 @@ export default function UploadModal({ open, onClose }: UploadModalProps) {
 
       const parentId = inserted.id;
 
-      // ⭐ Clear detections
+      // Clear old detections
       useDetectionStore.getState().clearDetections();
 
-      // Save image in store
+      // Save image state
       setImage({
         parentId,
         imageUrl: publicUrl,
@@ -93,7 +117,7 @@ export default function UploadModal({ open, onClose }: UploadModalProps) {
         filename: file.name,
       });
 
-      // Create chat session
+      // Create new chat session
       await supabase.from("chat_sessions").insert({
         id: parentId,
         title: file.name,
@@ -102,7 +126,7 @@ export default function UploadModal({ open, onClose }: UploadModalProps) {
         height_km: lengthNum,
       });
 
-      // Refresh session list
+      // Refresh chat session list
       const { data: latest } = await supabase
         .from("chat_sessions")
         .select("*")
@@ -118,6 +142,7 @@ export default function UploadModal({ open, onClose }: UploadModalProps) {
       setUploading(false);
     }
   }
+
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm z-50">
       <div className="w-[520px] bg-[#061C35] rounded-3xl px-8 py-10 shadow-xl">
@@ -125,7 +150,9 @@ export default function UploadModal({ open, onClose }: UploadModalProps) {
           Upload Map
         </h2>
 
-        {/* STEP 1: FILE SELECT */}
+        {/* -------------------------
+            STEP 1: file select
+        -------------------------- */}
         {step === 1 && (
           <>
             <UploadDropzone onFileSelect={handleFileSelect} />
@@ -142,12 +169,13 @@ export default function UploadModal({ open, onClose }: UploadModalProps) {
           </>
         )}
 
-        {/* STEP 2: PREVIEW + META INPUT */}
+        {/* -------------------------
+            STEP 2: preview + input
+        -------------------------- */}
         {step === 2 && file && (
           <>
             <UploadFilePreview file={file} onRemove={() => setStep(1)} />
 
-            {/* INPUT FIELDS */}
             <div className="mt-6 flex gap-6">
               <div className="flex-1">
                 <label className="text-sm text-gray-300">Length (Km)</label>
@@ -174,7 +202,6 @@ export default function UploadModal({ open, onClose }: UploadModalProps) {
               Allowed range: <strong>1–20 Km</strong>
             </p>
 
-            {/* ACTION BUTTONS */}
             <div className="flex justify-between items-center mt-10">
               <button onClick={onClose} className="text-gray-300">
                 Close

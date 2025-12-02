@@ -19,6 +19,7 @@
     "@mui/material": "^7.3.5",
     "@mui/x-charts": "^8.20.0",
     "@supabase/supabase-js": "^2.86.0",
+    "html2canvas": "^1.4.1",
     "idb-keyval": "^6.2.2",
     "js-cookie": "^3.0.5",
     "konva": "^10.0.12",

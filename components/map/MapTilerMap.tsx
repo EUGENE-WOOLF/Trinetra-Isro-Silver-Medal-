@@ -1,26 +1,46 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, forwardRef, useImperativeHandle } from "react";
 import { Map as MTMap, config as maptilerConfig } from "@maptiler/sdk";
 import "@maptiler/sdk/dist/maptiler-sdk.css";
 
-export default function MapContainer() {
-  const mapContainer = useRef<HTMLDivElement | null>(null);
+export interface MapRefHandle {
+  getState: () => { center: [number, number]; zoom: number };
+}
+
+const MapContainer = forwardRef<MapRefHandle>((props, ref) => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<any>(null);
+
+  useImperativeHandle(ref, () => ({
+    getState() {
+      if (!mapRef.current) return { center: [0, 0], zoom: 0 };
+      const center = mapRef.current.getCenter();
+      return {
+        center: [center.lng, center.lat],
+        zoom: mapRef.current.getZoom(),
+      };
+    },
+  }));
 
   useEffect(() => {
-    if (!mapContainer.current) return;
+    if (!containerRef.current) return;
 
     maptilerConfig.apiKey = process.env.NEXT_PUBLIC_MAPTILER_KEY!;
 
     const map = new MTMap({
-      container: mapContainer.current,
+      container: containerRef.current,
       style: "satellite",
-      center: [80.23493, 26.511383], // IIT KANPUR COORDINATES (lng, lat)
+      center: [80.23493, 26.511383],
       zoom: 15,
     });
+
+    mapRef.current = map;
 
     return () => map.remove();
   }, []);
 
-  return <div ref={mapContainer} className="w-full h-full"></div>;
-}
+  return <div ref={containerRef} className="w-full h-full" />;
+});
+
+export default MapContainer;
