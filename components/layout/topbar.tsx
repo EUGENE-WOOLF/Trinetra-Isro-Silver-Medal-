@@ -14,7 +14,6 @@ export default function MenuAppBar() {
   const toggleSidebar = useUIStore((s) => s.toggleSidebar);
   const pathname = usePathname();
 
-  // Determine which view user is currently in
   const isAgriChat = pathname.startsWith("/agrichat");
 
   return (
@@ -27,6 +26,7 @@ export default function MenuAppBar() {
         alignItems: "center",
         justifyContent: "space-between",
         background: "transparent",
+        position: "relative",
       }}
     >
       {/* LEFT SIDE — Hamburger */}
@@ -46,6 +46,30 @@ export default function MenuAppBar() {
       >
         <Menu size={18} color="#82aaff" strokeWidth={2.2} />
       </IconButton>
+
+      {/* CENTER TITLE — TRINETRAI */}
+      <Box
+        sx={{
+          position: "absolute",
+          left: "50%",
+          transform: "translateX(-50%)",
+        }}
+      >
+        <span
+          style={{
+            fontSize: "2rem",
+            fontWeight: 700,
+            letterSpacing: "0.08em",
+            background: "linear-gradient(90deg, #82aaff, #4cc9f0)",
+            WebkitBackgroundClip: "text",
+            WebkitTextFillColor: "transparent",
+            textShadow: "0 0 8px rgba(76, 201, 240, 0.25)",
+            fontFamily: "Inter, sans-serif",
+          }}
+        >
+          TRINETRAI
+        </span>
+      </Box>
 
       {/* RIGHT SIDE */}
       <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
@@ -69,7 +93,7 @@ export default function MenuAppBar() {
           </Button>
         </Link>
 
-        {/* 🔥 Chat Toggle Button */}
+        {/* Chat Toggle */}
         <Link
           href={isAgriChat ? "/chat" : "/agrichat"}
           style={{ textDecoration: "none" }}
