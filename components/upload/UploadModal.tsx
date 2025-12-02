@@ -14,6 +14,7 @@ import {
 
 import { supabase } from "@/lib/supabaseClient";
 import { useImageStore } from "@/stores/imageStore";
+import { useSessionStore } from "@/stores/forHistory/sessionStore";
 
 export default function UploadModal({
   open,
@@ -24,11 +25,12 @@ export default function UploadModal({
 }) {
   const router = useRouter();
   const setImage = useImageStore((s) => s.setImage);
+  const setSessions = useSessionStore((s) => s.setSessions);
 
   const [step, setStep] = useState<1 | 2>(1);
   const [file, setFile] = useState<File | null>(null);
-  const [lengthKm, setLengthKm] = useState<string>("");
-  const [widthKm, setWidthKm] = useState<string>("");
+  const [lengthKm, setLengthKm] = useState("");
+  const [widthKm, setWidthKm] = useState("");
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
@@ -63,9 +65,9 @@ export default function UploadModal({
     setUploading(true);
 
     try {
-      /*******************************
+      /**************************************
        * 1. Upload to Supabase Storage
-       *******************************/
+       **************************************/
       const { path } = await uploadFile(file);
 
       let publicUrl = getPublicUrl(path);
@@ -73,14 +75,12 @@ export default function UploadModal({
         publicUrl = await createSignedUrl(path, 3600);
       }
 
-      console.log("Uploaded file to:", publicUrl);
-
       const lengthNum = Number(lengthKm);
       const widthNum = Number(widthKm);
 
-      /*******************************
-       * 2. Insert into DB
-       *******************************/
+      /**************************************
+       * 2. Insert into IMAGES table
+       **************************************/
       const { data: insertedImage, error: insertErr } = await supabase
         .from("images")
         .insert({
@@ -96,9 +96,9 @@ export default function UploadModal({
 
       const parentId = insertedImage.id;
 
-      /*******************************
-       * 3. Save in Zustand
-       *******************************/
+      /**************************************
+       * 3. Save to Zustand Image Store
+       **************************************/
       setImage({
         parentId,
         imageUrl: publicUrl,
@@ -107,14 +107,35 @@ export default function UploadModal({
         filename: file.name,
       });
 
-      /*******************************
-       * 4. Close modal + Redirect
-       *******************************/
+      /**************************************
+       * ⭐ 4. Create Chat Session
+       **************************************/
+      await supabase.from("chat_sessions").insert({
+        id: parentId,
+        title: file.name,
+        image_url: publicUrl,
+        width_km: widthNum,
+        height_km: lengthNum,
+      });
+
+      /**************************************
+       * ⭐ 5. Refresh session list
+       **************************************/
+      const { data: latestSessions } = await supabase
+        .from("chat_sessions")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (latestSessions) setSessions(latestSessions);
+
+      /**************************************
+       * 6. Redirect to Chat
+       **************************************/
       onClose();
-      router.push("/chat"); // <<— CHANGE ROUTE IF NEEDED
+      router.push("/chat");
     } catch (err: any) {
       console.error("Upload failed:", err);
-      setUploadError(err.message || "Unknown error");
+      setUploadError(err.message || "Unknown Upload Error");
     } finally {
       setUploading(false);
     }
@@ -127,7 +148,7 @@ export default function UploadModal({
           Upload Map
         </h2>
 
-        {/* STEP 1 → Choose file */}
+        {/* STEP 1: FILE SELECT */}
         {step === 1 && (
           <>
             <UploadDropzone onFileSelect={handleFileSelect} />
@@ -144,7 +165,7 @@ export default function UploadModal({
           </>
         )}
 
-        {/* STEP 2 → Preview + Metadata */}
+        {/* STEP 2: PREVIEW + META INPUT */}
         {step === 2 && file && (
           <>
             <UploadFilePreview file={file} onRemove={() => setStep(1)} />
@@ -173,10 +194,10 @@ export default function UploadModal({
             </div>
 
             <p className="text-gray-400 text-xs mt-3">
-              Range allowed: <strong>1 Km – 20 Km</strong>
+              Allowed range: <strong>1–20 Km</strong>
             </p>
 
-            {/* ACTIONS */}
+            {/* ACTION BUTTONS */}
             <div className="flex justify-between items-center mt-10">
               <button onClick={onClose} className="text-gray-300">
                 Close

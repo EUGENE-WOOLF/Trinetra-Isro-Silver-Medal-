@@ -1,27 +1,48 @@
 "use client";
 
+import { useEffect } from "react";
 import Drawer from "@mui/material/Drawer";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import IconButton from "@mui/material/IconButton";
 import CloseIcon from "@mui/icons-material/Close";
-import TextField from "@mui/material/TextField";
-import Divider from "@mui/material/Divider";
-
+import { useState } from "react";
 import { useUIStore } from "@/stores/uiStore";
 import { useSessionStore } from "@/stores/forHistory/sessionStore";
-
-// 🚀 Placeholder (you will implement this next)
-function loadSession(sessionId: string) {
-  console.log("LOAD SESSION →", sessionId);
-  // Implement Supabase restore logic later
-}
+import { supabase } from "@/lib/supabaseClient";
+import { loadSession } from "@/lib/history/loadSession";
+import { useRouter } from "next/navigation";
 
 export default function HistorySidebar() {
   const sidebarOpen = useUIStore((s) => s.sidebarOpen);
   const closeSidebar = useUIStore((s) => s.closeSidebar);
 
   const sessions = useSessionStore((s) => s.sessions);
+  const setSessions = useSessionStore((s) => s.setSessions);
+
+  const router = useRouter();
+
+  // ⭐ STEP 7: load sessions on mount
+  useEffect(() => {
+    async function fetchSessions() {
+      const { data, error } = await supabase
+        .from("chat_sessions")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (!error && data) {
+        setSessions(data);
+      }
+    }
+
+    fetchSessions();
+  }, [setSessions]);
+
+  async function handleOpenSession(id: string) {
+    closeSidebar();
+    await loadSession(id);
+    router.push("/chat");
+  }
 
   return (
     <Drawer
@@ -47,64 +68,23 @@ export default function HistorySidebar() {
           mb: 2,
         }}
       >
-        <Typography
-          variant="body1"
-          sx={{ fontWeight: 600, color: "#f3f4f6", fontSize: "1rem" }}
-        >
-          History
-        </Typography>
+        <Typography sx={{ fontWeight: 600 }}>History</Typography>
 
         <IconButton
           size="small"
           onClick={closeSidebar}
-          sx={{
-            color: "#9ca3af",
-            "&:hover": { color: "#f3f4f6", background: "#1d2533" },
-          }}
+          sx={{ color: "#9ca3af" }}
         >
           <CloseIcon fontSize="small" />
         </IconButton>
       </Box>
 
-      {/* Search */}
-      <TextField
-        placeholder="Search"
-        fullWidth
-        variant="outlined"
-        size="small"
-        sx={{
-          input: {
-            color: "#e5e7eb",
-            fontSize: "0.85rem",
-            py: 1,
-          },
-          mb: 2,
-          "& .MuiOutlinedInput-root": {
-            borderRadius: "10px",
-            "& fieldset": {
-              borderColor: "#1e293b",
-            },
-            "&:hover fieldset": {
-              borderColor: "#334155",
-            },
-          },
-        }}
-      />
-
-      <Divider sx={{ opacity: 0.1, mb: 2 }} />
-
-      {/* SESSION LIST */}
+      {/* Sessions List */}
       <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-        {sessions.length === 0 && (
-          <Typography sx={{ color: "#6b7280", fontSize: "0.9rem" }}>
-            No history yet
-          </Typography>
-        )}
-
-        {sessions.map((session) => (
+        {sessions.map((s) => (
           <Box
-            key={session.id}
-            onClick={() => loadSession(session.id)}
+            key={s.id}
+            onClick={() => handleOpenSession(s.id)}
             sx={{
               background: "#1a2333",
               p: 1.5,
@@ -112,37 +92,22 @@ export default function HistorySidebar() {
               cursor: "pointer",
               border: "1px solid #1f2937",
               transition: "0.2s",
-              "&:hover": {
-                background: "#1f2b3f",
-                borderColor: "#334155",
-              },
+              "&:hover": { background: "#1f2b3f", borderColor: "#334155" },
             }}
           >
-            <Typography
-              variant="body2"
-              sx={{
-                fontSize: "0.85rem",
-                lineHeight: 1.4,
-                color: "#d1d5db",
-              }}
-            >
-              {session.title}
+            <Typography sx={{ fontSize: "0.85rem", color: "#e5e7eb" }}>
+              {s.title}
             </Typography>
 
             <Typography
-              variant="caption"
               sx={{
-                display: "block",
+                fontSize: "0.75rem",
+                color: "#64748b",
                 textAlign: "right",
                 mt: 0.5,
-                color: "#64748b",
-                fontSize: "0.75rem",
               }}
             >
-              {new Date(session.createdAt).toLocaleDateString("en-US", {
-                month: "short",
-                day: "numeric",
-              })}
+              {new Date(s.created_at).toLocaleDateString()}
             </Typography>
           </Box>
         ))}

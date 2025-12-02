@@ -17,6 +17,7 @@ interface ChatState {
   addMessage: (msg: Message) => void;
   updateMessage: (id: string, update: Partial<Message>) => void;
   setLoading: (v: boolean) => void;
+  setMessages: (msgs: Message[]) => void;
   reset: () => void;
 }
 
@@ -24,14 +25,16 @@ export const useChatStore = create<ChatState>((set) => ({
   messages: [],
   loading: false,
 
-  addMessage: (msg) => set((state) => ({ messages: [...state.messages, msg] })),
+  addMessage: (m) => set((state) => ({ messages: [...state.messages, m] })),
 
-  updateMessage: (id, update) =>
+  updateMessage: (id, data) =>
     set((state) => ({
-      messages: state.messages.map((m) =>
-        m.id === id ? { ...m, ...update } : m
+      messages: state.messages.map((msg) =>
+        msg.id === id ? { ...msg, ...data } : msg
       ),
     })),
+
+  setMessages: (msgs) => set({ messages: msgs }), // ⭐ NEW
 
   setLoading: (v) => set({ loading: v }),
 
