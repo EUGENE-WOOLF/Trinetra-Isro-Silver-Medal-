@@ -67,7 +67,7 @@ export default function MenuAppBar() {
             fontFamily: "Inter, sans-serif",
           }}
         >
-          TRINETRAI
+          TRINETRA
         </span>
       </Box>
 
