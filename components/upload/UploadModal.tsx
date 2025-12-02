@@ -15,15 +15,16 @@ import {
 import { supabase } from "@/lib/supabaseClient";
 import { useImageStore } from "@/stores/imageStore";
 import { useSessionStore } from "@/stores/forHistory/sessionStore";
+import { useDetectionStore } from "@/stores/useDetectionStore";
 
-export default function UploadModal({
-  open,
-  onClose,
-}: {
+interface UploadModalProps {
   open: boolean;
   onClose: () => void;
-}) {
+}
+
+export default function UploadModal({ open, onClose }: UploadModalProps) {
   const router = useRouter();
+
   const setImage = useImageStore((s) => s.setImage);
   const setSessions = useSessionStore((s) => s.setSessions);
 
@@ -38,24 +39,13 @@ export default function UploadModal({
 
   function handleFileSelect(f: File) {
     setFile(f);
-    setLengthKm("");
-    setWidthKm("");
     setStep(2);
   }
 
   function isValidInput() {
     const l = Number(lengthKm);
     const w = Number(widthKm);
-
-    return (
-      file &&
-      Number.isFinite(l) &&
-      Number.isFinite(w) &&
-      l > 0 &&
-      w > 0 &&
-      l <= 20 &&
-      w <= 20
-    );
+    return l > 0 && w > 0 && l <= 20 && w <= 20;
   }
 
   async function handleNext() {
@@ -65,9 +55,6 @@ export default function UploadModal({
     setUploading(true);
 
     try {
-      /**************************************
-       * 1. Upload to Supabase Storage
-       **************************************/
       const { path } = await uploadFile(file);
 
       let publicUrl = getPublicUrl(path);
@@ -78,10 +65,8 @@ export default function UploadModal({
       const lengthNum = Number(lengthKm);
       const widthNum = Number(widthKm);
 
-      /**************************************
-       * 2. Insert into IMAGES table
-       **************************************/
-      const { data: insertedImage, error: insertErr } = await supabase
+      // Insert image metadata
+      const { data: inserted, error } = await supabase
         .from("images")
         .insert({
           filename: file.name,
@@ -92,13 +77,14 @@ export default function UploadModal({
         .select()
         .single();
 
-      if (insertErr) throw insertErr;
+      if (error) throw error;
 
-      const parentId = insertedImage.id;
+      const parentId = inserted.id;
 
-      /**************************************
-       * 3. Save to Zustand Image Store
-       **************************************/
+      // ⭐ Clear detections
+      useDetectionStore.getState().clearDetections();
+
+      // Save image in store
       setImage({
         parentId,
         imageUrl: publicUrl,
@@ -107,9 +93,7 @@ export default function UploadModal({
         filename: file.name,
       });
 
-      /**************************************
-       * ⭐ 4. Create Chat Session
-       **************************************/
+      // Create chat session
       await supabase.from("chat_sessions").insert({
         id: parentId,
         title: file.name,
@@ -118,29 +102,22 @@ export default function UploadModal({
         height_km: lengthNum,
       });
 
-      /**************************************
-       * ⭐ 5. Refresh session list
-       **************************************/
-      const { data: latestSessions } = await supabase
+      // Refresh session list
+      const { data: latest } = await supabase
         .from("chat_sessions")
         .select("*")
         .order("created_at", { ascending: false });
 
-      if (latestSessions) setSessions(latestSessions);
+      if (latest) setSessions(latest);
 
-      /**************************************
-       * 6. Redirect to Chat
-       **************************************/
       onClose();
       router.push("/chat");
     } catch (err: any) {
-      console.error("Upload failed:", err);
-      setUploadError(err.message || "Unknown Upload Error");
+      setUploadError(err.message || "Upload failed.");
     } finally {
       setUploading(false);
     }
   }
-
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm z-50">
       <div className="w-[520px] bg-[#061C35] rounded-3xl px-8 py-10 shadow-xl">

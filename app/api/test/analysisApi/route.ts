@@ -10,7 +10,7 @@ export async function POST(req: Request) {
     // ------------------------------------
     const mockGroundingData = [
       {
-        s1222: [
+        test1: [
           {
             id: "rock_01",
             category: "rock",
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
 
       graph: graphSample,
 
-      groundingData: mockGroundingData,
+      groundingData: null,
     };
 
     const mockResponse = {

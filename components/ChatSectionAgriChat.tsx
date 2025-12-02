@@ -4,20 +4,22 @@ import ReactMarkdown from "react-markdown";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
-import { prettyLog } from "@/lib/devLogger";
 import { supabase } from "@/lib/supabaseClient";
 import { getSessionId } from "@/lib/sessionId";
+
+import { prettyLog } from "@/lib/devLogger";
+import { runAnalysis } from "@/lib/apiRunAnalysis";
+import { runAnalysis as runAnalysisAgri } from "@/lib/apiRunAnalysisAgriChat";
 
 import { useChatStore } from "@/stores/chatStore";
 import { useConversationStore } from "@/stores/conversationStore";
 import { useHistoryStore } from "@/stores/forHistory/history";
 import { useImageStore } from "@/stores/imageStore";
 import { useAnalysisStore } from "@/stores/apiCallAnalysisStore";
+import { useDetectionStore } from "@/stores/useDetectionStore";
 
-import GraphMessage from "./GraphMessage";
 import TypingLoader from "./TypingLoader";
-
-import { runAnalysis } from "@/lib/apiRunAnalysis";
+import GraphMessage from "./GraphMessage";
 
 import type { Message } from "@/stores/chatStore";
 import type { ChatMessageForModel } from "@/types/grounding/conversation";
@@ -26,8 +28,11 @@ export default function ChatSectionAgriChat() {
   const { messages, addMessage, updateMessage, setLoading, reset } =
     useChatStore();
 
-  const addConvMessage = useConversationStore((s) => s.addMessage);
-  const addToHistory = useHistoryStore((s) => s.addToHistory);
+  const addConv = useConversationStore((s) => s.addMessage);
+  const addHistory = useHistoryStore((s) => s.addToHistory);
+
+  const clearDetections = useDetectionStore((s) => s.clearDetections);
+  const mergeDetections = useDetectionStore((s) => s.mergeDetections);
 
   const [input, setInput] = useState("");
 
@@ -38,59 +43,62 @@ export default function ChatSectionAgriChat() {
   async function sendMessage() {
     if (!input.trim()) return;
 
-    const imageStore = useImageStore.getState();
-    if (!imageStore.imageUrl) return;
+    const img = useImageStore.getState();
+    if (!img.imageUrl) return;
 
     const sessionId = getSessionId();
 
-    /************************************
-     * 1. UI — user message
-     ************************************/
-    const userUI: Message = {
+    /******************************
+     * Clear detections before new request
+     ******************************/
+    clearDetections();
+
+    /******************************
+     * 1. UI — Add user message
+     ******************************/
+    const uiUser: Message = {
       id: crypto.randomUUID(),
       role: "user",
       text: input,
     };
-    addMessage(userUI);
+    addMessage(uiUser);
 
-    /************************************
-     * 2. MODEL format
-     ************************************/
+    /******************************
+     * 2. MODEL — format
+     ******************************/
     const modelUser: ChatMessageForModel = {
       role: "user",
       content: [
-        { type: "image", image: imageStore.imageUrl! },
+        { type: "image", image: img.imageUrl! },
         {
           type: "dimensions",
-          height: imageStore.heightKm!,
-          width: imageStore.widthKm!,
+          height: img.heightKm!,
+          width: img.widthKm!,
         },
         { type: "text", text: input },
       ],
     };
 
-    addConvMessage(modelUser);
-    addToHistory(modelUser);
+    addConv(modelUser);
+    addHistory(modelUser);
 
-    /************************************
-     * 3. DB — insert user message
-     ************************************/
+    /******************************
+     * 3. DB — store user message
+     ******************************/
     await supabase.from("chat_history").insert({
       session_id: sessionId,
       role: "user",
       content: { text: input },
     });
 
-    /************************************
-     * 4. Auto-title first user query
-     ************************************/
+    /******************************
+     * 4. Auto-title first chat
+     ******************************/
     const userMsgs = useHistoryStore
       .getState()
       .history.filter((m) => m.role === "user");
 
-    const userCountBefore = userMsgs.length - 1;
-
-    if (userCountBefore === 0) {
+    if (userMsgs.length === 1) {
       const title =
         input.length > 60 ? input.slice(0, 57).trimEnd() + "..." : input;
 
@@ -100,9 +108,9 @@ export default function ChatSectionAgriChat() {
         .eq("id", sessionId);
     }
 
-    /************************************
+    /******************************
      * 5. UI — assistant placeholder
-     ************************************/
+     ******************************/
     setInput("");
     setLoading(true);
 
@@ -111,36 +119,42 @@ export default function ChatSectionAgriChat() {
     addMessage({
       id: assistantId,
       role: "assistant",
-      text: "_loading_",
+      text: "loading",
       graph: null,
     });
 
-    /************************************
-     * 6. Build payload for model
-     ************************************/
+    /******************************
+     * 6. Payload for AI
+     ******************************/
     const payload = {
       conversation: useHistoryStore.getState().history,
     };
+    prettyLog("🌾 AGRI PAYLOAD", payload);
 
-    prettyLog("🌾 AGRICHAT PAYLOAD", payload);
-
-    /************************************
-     * 7. RUN AI INFERENCE
-     ************************************/
-    await runAnalysis(payload);
+    /******************************
+     * 7. Run model inference
+     ******************************/
+    await runAnalysisAgri(payload);
     const result = useAnalysisStore.getState().result;
 
-    /************************************
-     * 8. Update assistant UI
-     ************************************/
+    /******************************
+     * 8. UI — update assistant
+     ******************************/
     updateMessage(assistantId, {
-      text: result?.answer ?? "No answer received.",
+      text: result?.answer ?? "No answer recieved.",
       graph: result?.graph ?? null,
     });
 
-    /************************************
-     * 9. DB — save assistant reply
-     ************************************/
+    /******************************
+     * 9. Merge grounding detections  🌱
+     ******************************/
+    if (result?.groundingData) {
+      mergeDetections(result.groundingData);
+    }
+
+    /******************************
+     * 10. DB — save assistant message
+     ******************************/
     if (result?.answer) {
       await supabase.from("chat_history").insert({
         session_id: sessionId,
@@ -148,7 +162,7 @@ export default function ChatSectionAgriChat() {
         content: { text: result.answer },
       });
 
-      addToHistory({
+      addHistory({
         role: "assistant",
         content: [{ type: "text", text: result.answer }],
       });
@@ -160,9 +174,8 @@ export default function ChatSectionAgriChat() {
   return (
     <div
       className="
-        flex-1 bg-[#0e2518] rounded-2xl p-6 
-        flex flex-col gap-4 overflow-hidden 
-        border border-green-900/40 shadow-lg
+      flex-1 bg-[#0e2518] rounded-2xl p-6 flex flex-col gap-4 
+      overflow-hidden border border-green-900/40 shadow-lg
       "
     >
       <div className="text-green-200 text-lg font-medium">
@@ -187,7 +200,7 @@ export default function ChatSectionAgriChat() {
                 }
               `}
             >
-              {msg.text === "_loading_" ? (
+              {msg.text === "loading" ? (
                 <TypingLoader />
               ) : (
                 <div className="prose prose-invert max-w-none">

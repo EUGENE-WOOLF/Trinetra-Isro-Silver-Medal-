@@ -4,9 +4,11 @@ import ReactMarkdown from "react-markdown";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
-import { prettyLog } from "@/lib/devLogger";
 import { supabase } from "@/lib/supabaseClient";
 import { getSessionId } from "@/lib/sessionId";
+
+import { prettyLog } from "@/lib/devLogger";
+import { runAnalysis } from "@/lib/apiRunAnalysis";
 
 import { useChatStore } from "@/stores/chatStore";
 import { useConversationStore } from "@/stores/conversationStore";
@@ -14,9 +16,8 @@ import { useHistoryStore } from "@/stores/forHistory/history";
 import { useImageStore } from "@/stores/imageStore";
 import { useAnalysisStore } from "@/stores/apiCallAnalysisStore";
 
-import GraphMessage from "./GraphMessage";
 import TypingLoader from "./TypingLoader";
-import { runAnalysis } from "@/lib/apiRunAnalysis";
+import GraphMessage from "./GraphMessage";
 
 import type { Message } from "@/stores/chatStore";
 import type { ChatMessageForModel } from "@/types/grounding/conversation";
@@ -25,12 +26,13 @@ export default function ChatSection() {
   const { messages, addMessage, updateMessage, setLoading, reset } =
     useChatStore();
 
-  const addConvMessage = useConversationStore((s) => s.addMessage);
-  const addToHistory = useHistoryStore((s) => s.addToHistory);
+  const addConv = useConversationStore((s) => s.addMessage);
+  const addHistory = useHistoryStore((s) => s.addToHistory);
 
   const [input, setInput] = useState("");
   const [showBanner, setShowBanner] = useState(true);
 
+  // Clear chat on unmount
   useEffect(() => {
     return () => reset();
   }, [reset]);
@@ -38,61 +40,59 @@ export default function ChatSection() {
   async function sendMessage() {
     if (!input.trim()) return;
 
-    const imageStore = useImageStore.getState();
-    if (!imageStore.imageUrl) return;
-
-    setShowBanner(false);
+    const img = useImageStore.getState();
+    if (!img.imageUrl) return;
 
     const sessionId = getSessionId();
+    setShowBanner(false);
 
-    /************************************
+    /******************************
      * 1. UI — add user message
-     ************************************/
-    const userUI: Message = {
+     ******************************/
+    const uiUser: Message = {
       id: crypto.randomUUID(),
       role: "user",
       text: input,
     };
-    addMessage(userUI);
+    addMessage(uiUser);
 
-    /************************************
-     * 2. MODEL format version
-     ************************************/
+    /******************************
+     * 2. MODEL — format
+     ******************************/
     const modelUser: ChatMessageForModel = {
       role: "user",
       content: [
-        { type: "image", image: imageStore.imageUrl! },
+        { type: "image", image: img.imageUrl! },
         {
           type: "dimensions",
-          height: imageStore.heightKm!,
-          width: imageStore.widthKm!,
+          height: img.heightKm!,
+          width: img.widthKm!,
         },
         { type: "text", text: input },
       ],
     };
+    addConv(modelUser);
+    addHistory(modelUser);
 
-    addConvMessage(modelUser);
-    addToHistory(modelUser);
-
-    /************************************
-     * 3. DB — insert user message
-     ************************************/
+    /******************************
+     * 3. DB — store user message
+     ******************************/
     await supabase.from("chat_history").insert({
       session_id: sessionId,
       role: "user",
       content: { text: input },
     });
 
-    /************************************
-     * STEP 8 — auto-title first user query
-     ************************************/
+    /******************************
+     * 4. Auto-title first message
+     ******************************/
     const userMsgs = useHistoryStore
       .getState()
       .history.filter((m) => m.role === "user");
 
-    const userCountBefore = userMsgs.length - 1;
+    const beforeCount = userMsgs.length - 1;
 
-    if (userCountBefore === 0) {
+    if (beforeCount === 0) {
       const title =
         input.length > 60 ? input.slice(0, 57).trimEnd() + "..." : input;
 
@@ -102,9 +102,9 @@ export default function ChatSection() {
         .eq("id", sessionId);
     }
 
-    /************************************
-     * 4. UI assistant placeholder
-     ************************************/
+    /******************************
+     * 5. UI — assistant placeholder
+     ******************************/
     setInput("");
     setLoading(true);
 
@@ -112,37 +112,35 @@ export default function ChatSection() {
     addMessage({
       id: assistantId,
       role: "assistant",
-      text: "_loading_",
+      text: "loading",
       graph: null,
     });
 
-    /************************************
-     * 5. MODEL — create payload
-     ************************************/
+    /******************************
+     * 6. Create payload for AI
+     ******************************/
     const payload = {
       conversation: useHistoryStore.getState().history,
     };
+    prettyLog("🔥 PAYLOAD", payload);
 
-    prettyLog("🔥 Sending Payload", payload);
-
-    /************************************
-     * 6. CALL AI MODEL
-     ************************************/
+    /******************************
+     * 7. RUN AI ANALYSIS
+     ******************************/
     await runAnalysis(payload);
-
     const result = useAnalysisStore.getState().result;
 
-    /************************************
-     * 7. UI update assistant
-     ************************************/
+    /******************************
+     * 8. UI — update assistant
+     ******************************/
     updateMessage(assistantId, {
       text: result?.answer ?? "No answer received.",
       graph: result?.graph ?? null,
     });
 
-    /************************************
-     * 8. DB — insert assistant message
-     ************************************/
+    /******************************
+     * 9. DB — insert assistant
+     ******************************/
     if (result?.answer) {
       await supabase.from("chat_history").insert({
         session_id: sessionId,
@@ -150,7 +148,7 @@ export default function ChatSection() {
         content: { text: result.answer },
       });
 
-      addToHistory({
+      addHistory({
         role: "assistant",
         content: [{ type: "text", text: result.answer }],
       });
@@ -196,7 +194,7 @@ export default function ChatSection() {
                 : "bg-[#1a2333] mr-auto max-w-[75%]"
             }`}
           >
-            {msg.text === "_loading_" ? (
+            {msg.text === "loading" ? (
               <TypingLoader />
             ) : (
               <div className="prose prose-invert">
