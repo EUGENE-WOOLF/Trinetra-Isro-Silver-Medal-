@@ -5,22 +5,38 @@ import { useImageStore } from "@/stores/imageStore";
 import GroundedImage from "@/components/GroundedImage";
 import { useDetectionStore } from "@/stores/useDetectionStore";
 import { useAnalysisStore } from "@/stores/apiCallAnalysisStore";
+import { usePathname } from "next/navigation";
 
 export default function AnalysisSectionAgriChat() {
+  const pathname = usePathname();
+
   const { imageUrl, widthKm, heightKm, filename } = useImageStore();
   const { result } = useAnalysisStore();
 
-  const { categories, currentCategory, setCategory, data, mergeDetections } =
-    useDetectionStore();
+  const {
+    categories,
+    currentCategory,
+    setCategory,
+    data,
+    mergeDetections,
+    clearDetections,
+  } = useDetectionStore();
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [containerSize, setContainerSize] = useState({ w: 0, h: 0 });
 
+  // ⭐ Flush when leaving agrichat or entering it
+  useEffect(() => {
+    clearDetections();
+  }, [pathname, clearDetections]);
+
+  // Merge detections from model
   useEffect(() => {
     if (!result?.groundingData) return;
     mergeDetections(result.groundingData);
   }, [result, mergeDetections]);
 
+  // Measure panel
   useEffect(() => {
     if (!containerRef.current) return;
     const update = () => {
@@ -46,13 +62,13 @@ export default function AnalysisSectionAgriChat() {
         <div
           className="
             flex gap-3 mb-2 overflow-x-auto whitespace-nowrap pr-2
-            scrollbar-thin scrollbar-thumb-green-800 scrollbar-track-transparent
-          "
+            scrollbar-thin scrollbar-thumb-green-700
+        "
         >
           <button
             onClick={() => setCategory(null)}
             className={`
-              px-4 py-2 rounded-xl text-sm shrink-0 transition
+              px-4 py-2 rounded-xl text-sm 
               ${
                 currentCategory === null
                   ? "bg-green-700 text-white"
@@ -68,7 +84,7 @@ export default function AnalysisSectionAgriChat() {
               key={cat}
               onClick={() => setCategory(cat)}
               className={`
-                px-4 py-2 rounded-xl text-sm shrink-0 transition
+                px-4 py-2 rounded-xl text-sm transition
                 ${
                   currentCategory === cat
                     ? "bg-green-700 text-white"
@@ -86,7 +102,7 @@ export default function AnalysisSectionAgriChat() {
       <div
         ref={containerRef}
         className="
-          flex-1 rounded-2xl 
+          flex-1 rounded-2xl border border-green-900/40 
           bg-[#11271b] overflow-hidden flex items-center justify-center
         "
       >
@@ -104,7 +120,7 @@ export default function AnalysisSectionAgriChat() {
       </div>
 
       {/* METADATA */}
-      <div className="bg-[#11271b]  rounded-2xl p-4">
+      <div className="bg-[#11271b] border border-green-900/40 rounded-2xl p-4">
         <div className="flex gap-3 flex-wrap">
           {widthKm && heightKm && (
             <span

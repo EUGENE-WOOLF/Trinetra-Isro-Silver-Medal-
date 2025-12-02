@@ -5,24 +5,38 @@ import { useImageStore } from "@/stores/imageStore";
 import GroundedImage from "@/components/GroundedImage";
 import { useDetectionStore } from "@/stores/useDetectionStore";
 import { useAnalysisStore } from "@/stores/apiCallAnalysisStore";
+import { usePathname } from "next/navigation";
 
 export default function AnalysisSection() {
+  const pathname = usePathname();
+
   const { imageUrl, widthKm, heightKm, filename } = useImageStore();
   const { result } = useAnalysisStore();
 
-  const { categories, currentCategory, setCategory, data, mergeDetections } =
-    useDetectionStore();
+  const {
+    categories,
+    currentCategory,
+    setCategory,
+    data,
+    mergeDetections,
+    clearDetections,
+  } = useDetectionStore();
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [containerSize, setContainerSize] = useState({ w: 0, h: 0 });
 
-  // Merge detections into store
+  // ⭐ Flush detections on route change
+  useEffect(() => {
+    clearDetections();
+  }, [pathname, clearDetections]);
+
+  // Merge detections after analysis
   useEffect(() => {
     if (!result?.groundingData) return;
     mergeDetections(result.groundingData);
   }, [result, mergeDetections]);
 
-  // Measure only the IMAGE panel
+  // Measure container
   useEffect(() => {
     if (!containerRef.current) return;
     const update = () => {
@@ -41,23 +55,20 @@ export default function AnalysisSection() {
       {categories.length > 0 && (
         <div
           className="
-            flex gap-3 mb-2
-            overflow-x-auto overflow-y-hidden
-            whitespace-nowrap flex-nowrap
-            scrollbar-thin scrollbar-thumb-gray-700 scrollbar-track-transparent
-            w-full
-            pr-2
+            flex gap-3 mb-2 overflow-x-auto flex-nowrap
+            scrollbar-thin scrollbar-thumb-gray-700
+            whitespace-nowrap pr-2
           "
         >
-          {/* NONE */}
           <button
             onClick={() => setCategory(null)}
             className={`px-4 py-2 rounded-xl text-sm shrink-0 transition 
-            ${
-              currentCategory === null
-                ? "bg-blue-600 text-white"
-                : "bg-[#1a2333] text-gray-300"
-            }`}
+              ${
+                currentCategory === null
+                  ? "bg-blue-600 text-white"
+                  : "bg-[#1a2333] text-gray-300"
+              }
+            `}
           >
             None
           </button>
@@ -66,12 +77,14 @@ export default function AnalysisSection() {
             <button
               key={cat}
               onClick={() => setCategory(cat)}
-              className={`px-4 py-2 rounded-xl text-sm shrink-0 transition 
-              ${
-                currentCategory === cat
-                  ? "bg-blue-600 text-white"
-                  : "bg-[#1a2333] text-gray-300"
-              }`}
+              className={`
+                px-4 py-2 rounded-xl text-sm shrink-0 transition
+                ${
+                  currentCategory === cat
+                    ? "bg-blue-600 text-white"
+                    : "bg-[#1a2333] text-gray-300"
+                }
+              `}
             >
               {cat} ({data[cat].length})
             </button>
@@ -79,10 +92,10 @@ export default function AnalysisSection() {
         </div>
       )}
 
-      {/* IMAGE PANEL — now takes ALL remaining space */}
+      {/* IMAGE PANEL */}
       <div
         ref={containerRef}
-        className="flex-1 rounded-2xl  bg-[#111827] overflow-hidden flex items-center justify-center"
+        className="flex-1 rounded-2xl bg-[#111827] overflow-hidden flex items-center justify-center"
       >
         {!imageUrl && <div className="text-gray-500">No image uploaded</div>}
 
@@ -95,7 +108,8 @@ export default function AnalysisSection() {
         )}
       </div>
 
-      <div className="bg-[#111827]   rounded-2xl p-4">
+      {/* METADATA */}
+      <div className="bg-[#111827] rounded-2xl p-4">
         <div className="flex gap-3 flex-wrap">
           {widthKm && heightKm && (
             <span className="bg-[#1a2333] px-4 py-2 rounded-xl text-gray-300 text-xs">

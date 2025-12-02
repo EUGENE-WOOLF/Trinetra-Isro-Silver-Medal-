@@ -1,4 +1,4 @@
-// src/stores/detectionStore.ts
+// src/stores/useDetectionStore.ts
 import { create } from "zustand";
 
 export type Detection = {
@@ -21,6 +21,8 @@ interface DetectionState {
   setCategory: (cat: string | null) => void;
   setDetections: (cat: string, detections: Detection[]) => void;
   mergeDetections: (payload: Record<string, Detection[]>) => void;
+
+  clearDetections: () => void; // 👈 NEW
 }
 
 export const useDetectionStore = create<DetectionState>((set) => ({
@@ -41,14 +43,9 @@ export const useDetectionStore = create<DetectionState>((set) => ({
       currentCategory: state.currentCategory ?? cat,
     })),
 
-  // ⭐ MERGE LOGIC HERE
   mergeDetections: (payload) =>
     set((state) => {
-      const mergedData = {
-        ...state.data,
-        ...payload,
-      };
-
+      const mergedData = { ...state.data, ...payload };
       const categories = Array.from(
         new Set([...state.categories, ...Object.keys(payload)])
       );
@@ -61,5 +58,14 @@ export const useDetectionStore = create<DetectionState>((set) => ({
         categories,
         currentCategory: newCurrent,
       };
+    }),
+
+  // ⭐ Clears everything when switching route
+  clearDetections: () =>
+    set({
+      currentCategory: null,
+      categories: [],
+      data: {},
+      loading: false,
     }),
 }));

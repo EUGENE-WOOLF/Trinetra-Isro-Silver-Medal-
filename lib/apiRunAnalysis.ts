@@ -11,6 +11,8 @@ export async function runAnalysis(payload: {
 
   analysisStore.setLoading(true);
   analysisStore.setError(null);
+  console.log("🚀 Running analysis with payload:", payload);
+  console.log(JSON.stringify(payload));
 
   try {
     const res = await fetch("/api/analysisApi", {
