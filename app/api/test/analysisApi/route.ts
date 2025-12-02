@@ -10,21 +10,13 @@ export async function POST(req: Request) {
     // ------------------------------------
     const mockGroundingData = [
       {
-        s1100000: [
+        s1222: [
           {
             id: "rock_01",
             category: "rock",
-            center: { x: 700, y: 70 },
-            size: { width: 160, height: 90 },
-            angle: 0,
-          },
-          {
-            id: "rock_02",
-            category: "rock",
-            center: { x: 500, y: 360 },
-            size: { width: 140, height: 80 },
-            angle: 0,
-            score: null,
+            center: { x: 700, y: 100 },
+            size: { width: 60, height: 60 },
+            angle: 10,
           },
         ],
       },

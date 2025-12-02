@@ -23,6 +23,7 @@ export async function runAnalysis(payload: {
 
     if (!res.ok) throw new Error("Request failed");
     const data = await res.json();
+    console.log("✅ Analysis response data:", data);
 
     // -----------------------------------------
     // Normalize groundingData (backend returns array)

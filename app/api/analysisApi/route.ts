@@ -2,15 +2,18 @@ import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
   try {
-    const { prompt } = await req.json();
+    const { conversation } = await req.json();
 
     const result = await fetch(process.env.BACKEND_URL + "/analyze", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt }),
-    }).then((r) => r.json());
+      body: JSON.stringify({ conversation }),
+    });
 
-    return NextResponse.json(result);
+    // You MUST parse the JSON before returning
+    const data = await result.json();
+
+    return NextResponse.json(data);
   } catch (e) {
     return NextResponse.json(
       { error: "Failed to process request" },
