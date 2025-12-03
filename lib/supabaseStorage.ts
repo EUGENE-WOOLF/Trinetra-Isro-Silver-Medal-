@@ -1,7 +1,8 @@
 import { supabase } from "./supabaseClient";
 
 const DEFAULT_BUCKET =
-  process.env.NEXT_PUBLIC_SUPABASE_BUCKET || "isro_file_image_upload";
+  process.env.NEXT_PUBLIC_SUPABASE_BUCKET ||
+  "chatbot-uploads_tg_comparison_module";
 
 export async function uploadFile(
   file: File,

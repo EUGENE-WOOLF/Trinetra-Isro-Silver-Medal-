@@ -5,9 +5,8 @@ export async function POST(req: Request) {
     const body = await req.json();
     const prompt = body.prompt ?? "";
 
-    // --- Artificial delay for testing ---
     await new Promise((resolve) => setTimeout(resolve, 1500));
-    // ------------------------------------
+
     const mockGroundingData = [
       {
         test1: [

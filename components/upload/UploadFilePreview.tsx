@@ -10,7 +10,7 @@ export default function UploadFilePreview({
   onRemove: () => void;
 }) {
   return (
-    <div className="flex items-center bg-[#0F1F33] border border-[#2A3B51] rounded-2xl px-4 py-3 gap-4">
+    <div className="flex items-center bg-[#0F1F33] border border-[#2b3643] rounded-2xl px-4 py-3 gap-4">
       {/* Yellow Thumbnail */}
       <div className="w-12 h-12 rounded-lg bg-yellow-400 flex items-center justify-center text-black font-bold">
         📄
