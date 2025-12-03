@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 
 import { supabase } from "@/lib/supabaseClient";
 import { getSessionId } from "@/lib/sessionId";
-
+import { MessagesSquare } from "lucide-react";
 import { prettyLog } from "@/lib/devLogger";
 import { runAnalysis } from "@/lib/apiRunAnalysis";
 
@@ -159,7 +159,10 @@ export default function ChatSection() {
 
   return (
     <div className="flex-1 bg-[#0f1624] rounded-2xl p-6 flex flex-col gap-4 overflow-hidden">
-      <div className="text-gray-200 text-lg font-medium">Chat</div>
+      <div className="text-gray-200 text-lg font-medium flex items-center gap-2">
+        <MessagesSquare className="w-5 h-5" />
+        Chat
+      </div>
 
       {/* Banner */}
       <AnimatePresence>

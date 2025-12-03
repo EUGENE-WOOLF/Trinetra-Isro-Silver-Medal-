@@ -23,6 +23,7 @@ import GraphMessage from "./GraphMessage";
 
 import type { Message } from "@/stores/chatStore";
 import type { ChatMessageForModel } from "@/types/grounding/conversation";
+import { MessagesSquare } from "lucide-react";
 
 export default function ChatSectionAgriChat() {
   const { messages, addMessage, updateMessage, setLoading, reset } =
@@ -178,8 +179,9 @@ export default function ChatSectionAgriChat() {
       overflow-hidden border border-green-900/40 shadow-lg
       "
     >
-      <div className="text-green-200 text-lg font-medium">
-        AgriChat — Vegetation & Soil Intelligence
+      <div className="text-gray-200 text-lg font-medium flex items-center gap-2">
+        <MessagesSquare className="w-5 h-5" />
+        AgriChat
       </div>
 
       {/* MESSAGES */}
