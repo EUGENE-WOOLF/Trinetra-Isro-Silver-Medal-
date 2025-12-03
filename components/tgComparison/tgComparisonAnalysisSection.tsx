@@ -2,6 +2,12 @@
 
 import { DropZoneReact } from "./dropZone";
 import { useTgComparisonStore } from "@/stores/tgComparison/useTgComparisonStore";
+import {
+  uploadFile,
+  getPublicUrl,
+  createSignedUrl,
+} from "@/lib/tgComparison/supbaseClientTsStorage";
+import { get } from "http";
 
 export default function TgComparisonAnalysisSection() {
   const tg = useTgComparisonStore((s) => s.tgComparisonStore);
@@ -18,8 +24,12 @@ export default function TgComparisonAnalysisSection() {
     };
   }
 
-  function updateLeft(file: File) {
-    const url = URL.createObjectURL(file);
+  async function updateLeft(file: File) {
+    const { path } = await uploadFile(file);
+    const publicUrl = await getPublicUrl(path);
+    console.log(publicUrl);
+
+    const url = publicUrl;
     const current = tg ?? getBaseObject();
 
     setTg({
@@ -28,8 +38,12 @@ export default function TgComparisonAnalysisSection() {
     });
   }
 
-  function updateRight(file: File) {
-    const url = URL.createObjectURL(file);
+  async function updateRight(file: File) {
+    const { path } = await uploadFile(file);
+    const publicUrl = await getPublicUrl(path);
+    console.log(publicUrl);
+
+    const url = publicUrl;
     const current = tg ?? getBaseObject();
 
     setTg({
@@ -37,7 +51,8 @@ export default function TgComparisonAnalysisSection() {
       image2_url: url,
     });
   }
-
+  const tgState = useTgComparisonStore.getState();
+  console.log("TgComparisonAnalysisSection tgState:", tgState);
   return (
     <div className="flex-[1.4] bg-[#0f1624] rounded-2xl p-6 flex flex-col gap-6">
       <h2 className="text-gray-200 text-xl font-semibold">
@@ -73,7 +88,10 @@ export default function TgComparisonAnalysisSection() {
               />
             ) : (
               <div className="w-full h-full flex items-center justify-center p-4">
-                <DropZoneReact label="Upload Right Image" onFile={updateRight} />
+                <DropZoneReact
+                  label="Upload Right Image"
+                  onFile={updateRight}
+                />
               </div>
             )}
           </div>
