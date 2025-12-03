@@ -20,7 +20,7 @@ export default function MenuAppBar() {
     <Box
       sx={{
         width: "100%",
-        height: 56,
+        height: 54,
         px: 2,
         display: "flex",
         alignItems: "center",
@@ -57,7 +57,7 @@ export default function MenuAppBar() {
           pointerEvents: "none",
         }}
       >
-        <span
+        {/* <span
           style={{
             fontSize: "2.4rem",
             fontWeight: 800,
@@ -73,7 +73,7 @@ export default function MenuAppBar() {
           }}
         >
           TRINETRA
-        </span>
+        </span> */}
       </Box>
 
       {/* RIGHT SIDE */}

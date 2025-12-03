@@ -24,7 +24,7 @@ export default function TgComparisonAnalysisSection() {
     };
   }
 
-  async function updateLeft(file: File) {
+  async function updateLeft(file: File, gsd?: number) {
     const { path } = await uploadFile(file);
     const publicUrl = await getPublicUrl(path);
     console.log(publicUrl);
@@ -35,10 +35,11 @@ export default function TgComparisonAnalysisSection() {
     setTg({
       ...current,
       image1_url: url,
+      image1_gsd: gsd ?? null,
     });
   }
 
-  async function updateRight(file: File) {
+  async function updateRight(file: File, gsd?: number) {
     const { path } = await uploadFile(file);
     const publicUrl = await getPublicUrl(path);
     console.log(publicUrl);
@@ -49,6 +50,7 @@ export default function TgComparisonAnalysisSection() {
     setTg({
       ...current,
       image2_url: url,
+      image2_gsd: gsd ?? null,
     });
   }
   const tgState = useTgComparisonStore.getState();
@@ -71,7 +73,10 @@ export default function TgComparisonAnalysisSection() {
               />
             ) : (
               <div className="w-full h-full flex items-center justify-center p-4">
-                <DropZoneReact label="Upload Left Image" onFile={updateLeft} />
+                <DropZoneReact
+                  label="Upload Left Image"
+                  onFile={(file, gsd) => updateLeft(file, gsd)}
+                />
               </div>
             )}
           </div>
