@@ -1,70 +1,101 @@
 "use client";
 
-interface CaptureButtonProps {
+import { forwardRef, useImperativeHandle } from "react";
+
+export interface CaptureButtonHandle {
+  triggerCapture: () => Promise<void>;
+}
+
+interface Props {
   onCapture: (file: File) => void;
 }
 
-export default function CaptureButton({ onCapture }: CaptureButtonProps) {
-  async function handleCapture() {
-    try {
-      // Ask browser for screen / window / tab
-      const stream = await navigator.mediaDevices.getDisplayMedia({
-        video: true,
-      });
+const CaptureButton = forwardRef<CaptureButtonHandle, Props>(
+  ({ onCapture }, ref) => {
+    async function handleCapture() {
+      try {
+        const stream = await navigator.mediaDevices.getDisplayMedia({
+          video: true,
+        });
 
-      const video = document.createElement("video");
-      video.style.position = "fixed";
-      video.style.top = "-10000px"; // keep it invisible
-      video.style.left = "-10000px";
-      document.body.appendChild(video);
+        const video = document.createElement("video");
+        video.style.position = "fixed";
+        video.style.top = "-10000px";
+        video.style.left = "-10000px";
+        document.body.appendChild(video);
 
-      video.srcObject = stream;
+        video.srcObject = stream;
 
-      await new Promise<void>((resolve) => {
-        video.onloadedmetadata = () => {
-          video.play().then(() => resolve());
-        };
-      });
+        await new Promise<void>((resolve) => {
+          video.onloadedmetadata = () => {
+            video.play().then(() => resolve());
+          };
+        });
 
-      const canvas = document.createElement("canvas");
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
+        // Base canvas (full screenshot)
+        const canvas = document.createElement("canvas");
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
 
-      const ctx = canvas.getContext("2d");
-      if (!ctx) {
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          stream.getTracks().forEach((t) => t.stop());
+          document.body.removeChild(video);
+          return;
+        }
+
+        // Draw entire frame
+        ctx.drawImage(video, 0, 0);
+
+        // --- APPLY CROPPING ---
+
+        const cropTop = 220; // remove 160px from the top
+        const cropBottom = 200; // remove 150px from the bottom
+
+        const croppedHeight = canvas.height - cropTop - cropBottom;
+
+        const croppedCanvas = document.createElement("canvas");
+        croppedCanvas.width = canvas.width;
+        croppedCanvas.height = croppedHeight;
+
+        const croppedCtx = croppedCanvas.getContext("2d")!;
+
+        croppedCtx.drawImage(
+          canvas,
+          0,
+          cropTop, // source x,y
+          canvas.width,
+          croppedHeight, // source w,h
+          0,
+          0, // destination x,y
+          canvas.width,
+          croppedHeight // destination w,h
+        );
+
+        // Cleanup
         stream.getTracks().forEach((t) => t.stop());
         document.body.removeChild(video);
-        return;
+
+        // Export as PNG
+        const blob: Blob | null = await new Promise((resolve) =>
+          croppedCanvas.toBlob(resolve, "image/png")
+        );
+
+        if (!blob) return;
+
+        onCapture(new File([blob], "capture.png", { type: "image/png" }));
+      } catch (err) {
+        console.error("Screen capture failed:", err);
       }
-
-      // Draw current frame
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-      // Stop stream and clean up
-      stream.getTracks().forEach((t) => t.stop());
-      document.body.removeChild(video);
-
-      const blob: Blob | null = await new Promise((resolve) =>
-        canvas.toBlob(resolve, "image/png")
-      );
-      if (!blob) return;
-
-      const file = new File([blob], "capture.png", { type: "image/png" });
-      onCapture(file);
-    } catch (err) {
-      console.error("Screen capture failed:", err);
-      alert("Screen capture was cancelled or failed.");
     }
-  }
 
-  return (
-    <button
-      onClick={handleCapture}
-      className="absolute bottom-24 left-1/2 -translate-x-1/2 z-50
-                 px-5 py-2 rounded-full bg-white text-black text-sm font-medium
-                 shadow-lg hover:bg-gray-200 transition"
-    >
-      Capture screen
-    </button>
-  );
-}
+    // Expose triggerCapture() to parent
+    useImperativeHandle(ref, () => ({
+      triggerCapture: handleCapture,
+    }));
+
+    return null; // Component renders NOTHING
+  }
+);
+
+export default CaptureButton;

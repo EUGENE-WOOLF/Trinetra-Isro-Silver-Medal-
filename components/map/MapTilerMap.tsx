@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, forwardRef, useImperativeHandle } from "react";
 import { Map as MTMap, config as maptilerConfig } from "@maptiler/sdk";
+import { GeocodingControl } from "@maptiler/geocoding-control/maptilersdk";
 import "@maptiler/sdk/dist/maptiler-sdk.css";
+import "@maptiler/geocoding-control/style.css";
 
 export interface MapRefHandle {
   getState: () => { center: [number, number]; zoom: number };
@@ -36,6 +38,14 @@ const MapContainer = forwardRef<MapRefHandle>((props, ref) => {
     });
 
     mapRef.current = map;
+
+    // ⭐ Correct Search Control (NO apiKey here)
+    const control = new GeocodingControl({
+      placeholder: "Search Delhi, Mumbai…",
+      flyTo: true,
+    });
+
+    map.addControl(control, "top-left");
 
     return () => map.remove();
   }, []);

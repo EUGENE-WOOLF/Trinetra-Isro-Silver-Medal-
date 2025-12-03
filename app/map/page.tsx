@@ -1,14 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import MapContainer from "@/components/map/MapTilerMap";
 import UploadModal from "@/components/upload/UploadModal";
-import CaptureButton from "@/components/capture/CaptureButton";
-import { Upload } from "lucide-react";
+import CaptureButton, {
+  CaptureButtonHandle,
+} from "@/components/capture/CaptureButton";
+import { Upload, Crop } from "lucide-react";
 
 export default function MapPage() {
   const [openUpload, setOpenUpload] = useState(false);
   const [capturedFile, setCapturedFile] = useState<File | null>(null);
+
+  const captureRef = useRef<CaptureButtonHandle | null>(null);
 
   function handleCapture(file: File) {
     setCapturedFile(file);
@@ -22,24 +26,39 @@ export default function MapPage() {
 
   return (
     <div className="relative w-full h-screen">
-      {/* Map viewport */}
       <MapContainer />
 
-      {/* Normal upload button */}
-      <button
-        onClick={handleOpenEmptyUpload}
+      {/* Floating combined button bar */}
+      <div
         className="absolute bottom-6 left-1/2 -translate-x-1/2 z-50
-                   flex items-center gap-2 px-6 py-3 bg-black text-white 
-                   rounded-full shadow-xl hover:bg-neutral-900 transition"
+                   flex items-center justify-center gap-4 
+                   px-6 py-3 bg-white shadow-lg rounded-2xl
+                   border border-black/10"
       >
-        <Upload size={20} />
-        <span className="text-sm font-medium">Upload from device</span>
-      </button>
+        {/* Capture Button */}
+        <button
+          onClick={() => captureRef.current?.triggerCapture()}
+          className="flex items-center gap-2 text-blue-600 hover:text-blue-700"
+        >
+          <Crop size={18} />
+          <span className="text-sm font-medium">Capture</span>
+        </button>
 
-      {/* Manual capture button (screen-shot) */}
-      <CaptureButton onCapture={handleCapture} />
+        <div className="w-px h-5 bg-black/10"></div>
 
-      {/* Upload modal (works for both file upload and capture) */}
+        {/* Upload Button */}
+        <button
+          onClick={handleOpenEmptyUpload}
+          className="flex items-center gap-2 text-blue-600 hover:text-blue-700"
+        >
+          <Upload size={18} />
+          <span className="text-sm font-medium">Upload</span>
+        </button>
+      </div>
+
+      {/* Hidden capture logic component */}
+      <CaptureButton ref={captureRef} onCapture={handleCapture} />
+
       <UploadModal
         open={openUpload}
         onClose={() => setOpenUpload(false)}

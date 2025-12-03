@@ -20,7 +20,7 @@ import { useDetectionStore } from "@/stores/useDetectionStore";
 interface UploadModalProps {
   open: boolean;
   onClose: () => void;
-  initialFile?: File | null; // ⭐ used for screenshot → auto fill
+  initialFile?: File | null;
 }
 
 export default function UploadModal({
@@ -35,8 +35,7 @@ export default function UploadModal({
 
   const [step, setStep] = useState<1 | 2>(1);
   const [file, setFile] = useState<File | null>(initialFile || null);
-  const [lengthKm, setLengthKm] = useState("");
-  const [widthKm, setWidthKm] = useState("");
+  const [gsd, setGsd] = useState("");
 
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -63,9 +62,8 @@ export default function UploadModal({
   // Validation for dimensions
   // -----------------------------
   function isValidInput() {
-    const l = Number(lengthKm);
-    const w = Number(widthKm);
-    return l > 0 && w > 0 && l <= 20 && w <= 20;
+    const g = Number(gsd);
+    return g >= 0; // allow 0 also
   }
 
   // -----------------------------
@@ -86,8 +84,8 @@ export default function UploadModal({
         publicUrl = await createSignedUrl(path, 3600);
       }
 
-      const lengthNum = Number(lengthKm);
-      const widthNum = Number(widthKm);
+      const lengthNum = Number(gsd) || 0; // default 0
+      const widthNum = 0;
 
       // Insert into "images" table
       const { data: inserted, error } = await supabase
@@ -176,30 +174,21 @@ export default function UploadModal({
           <>
             <UploadFilePreview file={file} onRemove={() => setStep(1)} />
 
-            <div className="mt-6 flex gap-6">
-              <div className="flex-1">
-                <label className="text-sm text-gray-300">Length (Km)</label>
-                <input
-                  type="number"
-                  value={lengthKm}
-                  onChange={(e) => setLengthKm(e.target.value)}
-                  className="bg-[#0F1F33] w-full px-4 py-3 rounded-xl text-gray-200 mt-2"
-                />
-              </div>
-
-              <div className="flex-1">
-                <label className="text-sm text-gray-300">Width (Km)</label>
-                <input
-                  type="number"
-                  value={widthKm}
-                  onChange={(e) => setWidthKm(e.target.value)}
-                  className="bg-[#0F1F33] w-full px-4 py-3 rounded-xl text-gray-200 mt-2"
-                />
-              </div>
+            <div className="mt-6">
+              <label className="text-sm text-gray-300">
+                Ground Sample Distance (GSD)
+              </label>
+              <input
+                type="number"
+                value={gsd}
+                onChange={(e) => setGsd(e.target.value)}
+                placeholder="Enter GSD or leave empty for 0"
+                className="bg-[#0F1F33] w-full px-4 py-3 rounded-xl text-gray-200 mt-2"
+              />
             </div>
 
             <p className="text-gray-400 text-xs mt-3">
-              Allowed range: <strong>1–20 Km</strong>
+              GSD indicates the real-world distance between pixel centers in
             </p>
 
             <div className="flex justify-between items-center mt-10">

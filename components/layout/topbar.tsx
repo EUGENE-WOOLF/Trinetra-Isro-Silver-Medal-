@@ -53,18 +53,23 @@ export default function MenuAppBar() {
           position: "absolute",
           left: "50%",
           transform: "translateX(-50%)",
+          top: 16,
+          pointerEvents: "none",
         }}
       >
         <span
           style={{
-            fontSize: "2rem",
-            fontWeight: 700,
-            letterSpacing: "0.08em",
-            background: "linear-gradient(90deg, #82aaff, #4cc9f0)",
+            fontSize: "2.4rem",
+            fontWeight: 800,
+            letterSpacing: "0.12em",
+            background: "linear-gradient(90deg, #60a5fa, #34d3ff)",
             WebkitBackgroundClip: "text",
             WebkitTextFillColor: "transparent",
-            textShadow: "0 0 8px rgba(76, 201, 240, 0.25)",
             fontFamily: "Inter, sans-serif",
+            textShadow:
+              "0 0 12px rgba(52,211,255,0.25), 0 0 24px rgba(96,165,250,0.15)",
+            padding: "4px 12px",
+            borderRadius: "12px",
           }}
         >
           TRINETRA

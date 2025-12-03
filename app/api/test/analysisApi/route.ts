@@ -37,7 +37,7 @@ export async function POST(req: Request) {
 
       graph: graphSample,
 
-      groundingData: null,
+      groundingData: mockGroundingData,
     };
 
     const mockResponse = {
