@@ -11,53 +11,66 @@ export default function TgComparisonAnalysisSection() {
   const showEmpty = !left && !right;
 
   return (
-    <div className="flex-[1.4] bg-[#0f1624] rounded-2xl p-6 flex flex-col gap-4 overflow-hidden">
-      <h2 className="text-gray-200 text-xl font-semibold mb-2">
-        Terrain Geo Analysis
-      </h2>
+    <div className="flex-[1.4] bg-[#0f1624] rounded-2xl p-6 flex flex-col gap-6 overflow-hidden">
+      {/* Header row like design */}
+      <div className="flex items-center justify-between">
+        <h2 className="text-gray-200 text-xl font-semibold">
+          Terrain Geo Analysis
+        </h2>
 
-      {/* -------------------------
-          EMPTY → SHOW DROPZONES
-      -------------------------- */}
-      {showEmpty && (
-        <div className="flex-1 grid grid-cols-2 gap-4">
-          <DropZonePlaceholder label="Upload Left Image" />
-          <DropZonePlaceholder label="Upload Right Image" />
+        <div className="flex items-center gap-3">
+          <button className="px-4 py-2 text-sm rounded-xl bg-[#020617] text-gray-200 border border-[#1f2937]">
+            Go to Map
+          </button>
+          <button className="px-4 py-2 text-sm rounded-xl bg-white text-black font-medium">
+            Upload New
+          </button>
         </div>
-      )}
+      </div>
 
-      {/* -------------------------
-          IMAGES EXIST → SHOW THEM
-      -------------------------- */}
-      {!showEmpty && (
-        <div className="flex-1 grid grid-cols-2 gap-4">
-          {/* Left */}
-          <div className="rounded-2xl bg-[#111827] overflow-hidden flex items-center justify-center">
-            {left ? (
-              <img
-                src={left}
-                className="w-full h-full object-contain"
-                alt="Left comparison"
-              />
-            ) : (
-              <div className="text-gray-500">Left image missing</div>
-            )}
+      {/* IMAGE PANEL CARD */}
+      <div className="flex-1 rounded-2xl bg-[#020617] p-4 flex flex-col">
+        {showEmpty && (
+          <div className="flex-1 grid grid-cols-2 gap-4">
+            <DropZonePlaceholder label="Upload Left Image" />
+            <DropZonePlaceholder label="Upload Right Image" />
           </div>
+        )}
 
-          {/* Right */}
-          <div className="rounded-2xl bg-[#111827] overflow-hidden flex items-center justify-center">
-            {right ? (
-              <img
-                src={right}
-                className="w-full h-full object-contain"
-                alt="Right comparison"
-              />
-            ) : (
-              <div className="text-gray-500">Right image missing</div>
-            )}
+        {!showEmpty && (
+          <div className="flex-1 grid grid-cols-2 gap-4">
+            {/* LEFT IMAGE */}
+            <div className="rounded-2xl bg-[#111827] overflow-hidden flex items-center justify-center">
+              {left ? (
+                <div className="relative w-full h-full max-h-[360px]">
+                  <img
+                    src={left}
+                    className="w-full h-full object-cover rounded-2xl"
+                    alt="Left comparison"
+                  />
+                </div>
+              ) : (
+                <div className="text-gray-500 text-sm">Left image missing</div>
+              )}
+            </div>
+
+            {/* RIGHT IMAGE */}
+            <div className="rounded-2xl bg-[#111827] overflow-hidden flex items-center justify-center">
+              {right ? (
+                <div className="relative w-full h-full max-h-[360px]">
+                  <img
+                    src={right}
+                    className="w-full h-full object-cover rounded-2xl"
+                    alt="Right comparison"
+                  />
+                </div>
+              ) : (
+                <div className="text-gray-500 text-sm">Right image missing</div>
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
@@ -67,7 +80,7 @@ export default function TgComparisonAnalysisSection() {
 --------------------------------*/
 function DropZonePlaceholder({ label }: { label: string }) {
   return (
-    <div className="h-full min-h-[250px] bg-[#0F1F33] border border-[#2A3B51] rounded-2xl flex flex-col items-center justify-center cursor-pointer text-gray-200 hover:border-blue-400 transition">
+    <div className="h-[260px] bg-[#0F1F33] border border-[#2A3B51] rounded-2xl flex flex-col items-center justify-center cursor-pointer text-gray-200 hover:border-blue-400 transition">
       <div className="text-3xl mb-2">📁</div>
       <div className="text-lg font-medium">{label}</div>
       <div className="text-sm text-gray-400 mt-1">Drop file or browse</div>
