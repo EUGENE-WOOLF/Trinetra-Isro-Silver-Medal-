@@ -7,7 +7,7 @@ import {
   getPublicUrl,
   createSignedUrl,
 } from "@/lib/tgComparison/supbaseClientTsStorage";
-import { get } from "http";
+import { prettyLog } from "@/lib/devLogger";
 
 export default function TgComparisonAnalysisSection() {
   const tg = useTgComparisonStore((s) => s.tgComparisonStore);
@@ -54,7 +54,8 @@ export default function TgComparisonAnalysisSection() {
     });
   }
   const tgState = useTgComparisonStore.getState();
-  console.log("TgComparisonAnalysisSection tgState:", tgState);
+  // prettyLog("TgComparisonAnalysisSection tgState:", tgState);
+
   return (
     <div className="flex-[1.4] bg-[#0f1624] rounded-2xl p-6 flex flex-col gap-6">
       <h2 className="text-gray-200 text-xl font-semibold">
