@@ -33,6 +33,7 @@ export default function ChatSection() {
 
   const [input, setInput] = useState("");
   const [showBanner, setShowBanner] = useState(true);
+  const [showSuggestions, setShowSuggestions] = useState(true);
 
   useEffect(() => {
     return () => reset();
@@ -181,6 +182,49 @@ export default function ChatSection() {
           </motion.div>
         )}
       </AnimatePresence>
+      {/* Suggested Prompts */}
+      {/* Suggested Prompts */}
+      {/* Suggested Prompts */}
+      {/* Suggested Prompts */}
+      {showSuggestions && (
+        <div className="flex flex-wrap gap-2 mt-1 mb-1">
+          {[
+            "What is the vegetation density?",
+            "Show me the land composition breakdown.",
+            "What crops are likely present here?",
+            "Analyze soil health from this image.",
+          ].map((prompt) => (
+            <button
+              key={prompt}
+              onClick={async () => {
+                if (loading) return;
+
+                // Hide suggestions instantly
+                setShowSuggestions(false);
+
+                // Set input text
+                setInput(prompt);
+
+                // Wait one tick so React commits the input update
+                await new Promise((resolve) => setTimeout(resolve, 0));
+
+                // 🚀 Send immediately
+                sendMessage();
+              }}
+              className="
+          text-xs text-gray-300 
+          bg-[#1a1f27] 
+          border border-white/10
+          px-3 py-1.5 rounded-lg 
+          hover:bg-[#232a36] hover:border-white/20
+          transition
+        "
+            >
+              {prompt}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Messages */}
       <div className="flex-1 overflow-y-auto pr-1 space-y-4 mt-2">
