@@ -6,11 +6,15 @@ import GroundedImage from "@/components/GroundedImage";
 import { useDetectionStore } from "@/stores/useDetectionStore";
 import { useAnalysisStore } from "@/stores/apiCallAnalysisStore";
 import { usePathname } from "next/navigation";
+import { getImageMetadata } from "@/lib/getImageMetadata/getImageMetadata";
+import { useImageMetadataStore } from "@/lib/imageMetadataStore";
 
 export default function AnalysisSection() {
+  const imageClass = useImageMetadataStore((s) => s.imageClass);
+  const setImageClass = useImageMetadataStore((s) => s.setImageClass);
   const pathname = usePathname();
 
-  const { imageUrl, widthKm, heightKm, filename } = useImageStore();
+  const { imageUrl, filename } = useImageStore();
   const { result } = useAnalysisStore();
 
   const {
@@ -30,13 +34,25 @@ export default function AnalysisSection() {
     clearDetections();
   }, [pathname, clearDetections]);
 
-  // Merge detections after analysis
   useEffect(() => {
     if (!result?.groundingData) return;
     mergeDetections(result.groundingData);
   }, [result, mergeDetections]);
 
-  // Measure container
+  useEffect(() => {
+    if (!imageUrl) return;
+    const url = imageUrl; // <-- NOW TS knows it's a guaranteed string
+
+    async function load() {
+      const meta = await getImageMetadata(url);
+      if (meta?.image_class) {
+        setImageClass(meta.image_class);
+      }
+    }
+
+    load();
+  }, [imageUrl, setImageClass]);
+
   useEffect(() => {
     if (!containerRef.current) return;
     const update = () => {
@@ -55,20 +71,20 @@ export default function AnalysisSection() {
       {categories.length > 0 && (
         <div
           className="
-            flex gap-3 mb-2 overflow-x-auto flex-nowrap
-            scrollbar-thin scrollbar-thumb-gray-700
-            whitespace-nowrap pr-2
-          "
+              flex gap-3 mb-2 overflow-x-auto flex-nowrap
+              scrollbar-thin scrollbar-thumb-gray-700
+              whitespace-nowrap pr-2
+            "
         >
           <button
             onClick={() => setCategory(null)}
             className={`px-4 py-2 rounded-xl text-sm shrink-0 transition 
-              ${
-                currentCategory === null
-                  ? "bg-blue-600 text-white"
-                  : "bg-[#1a2333] text-gray-300"
-              }
-            `}
+                ${
+                  currentCategory === null
+                    ? "bg-blue-600 text-white"
+                    : "bg-[#1a2333] text-gray-300"
+                }
+              `}
           >
             None
           </button>
@@ -78,13 +94,13 @@ export default function AnalysisSection() {
               key={cat}
               onClick={() => setCategory(cat)}
               className={`
-                px-4 py-2 rounded-xl text-sm shrink-0 transition
-                ${
-                  currentCategory === cat
-                    ? "bg-blue-600 text-white"
-                    : "bg-[#1a2333] text-gray-300"
-                }
-              `}
+                  px-4 py-2 rounded-xl text-sm shrink-0 transition
+                  ${
+                    currentCategory === cat
+                      ? "bg-blue-600 text-white"
+                      : "bg-[#1a2333] text-gray-300"
+                  }
+                `}
             >
               {cat} ({data[cat].length})
             </button>
@@ -111,15 +127,17 @@ export default function AnalysisSection() {
       {/* METADATA */}
       <div className="bg-[#111827] rounded-2xl p-4">
         <div className="flex gap-3 flex-wrap">
-          {widthKm && heightKm && (
-            <span className="bg-[#1a2333] px-4 py-2 rounded-xl text-gray-300 text-xs">
-              {widthKm} Km × {heightKm} Km
-            </span>
-          )}
-
+          {/* Filename */}
           {filename && (
             <span className="bg-[#1a2333] px-4 py-2 rounded-xl text-gray-300 text-xs">
               {filename}
+            </span>
+          )}
+
+          {/* Image Class */}
+          {imageClass && (
+            <span className="bg-[#1a2333] px-4 py-2 rounded-xl text-blue-300 text-xs">
+              {imageClass}
             </span>
           )}
         </div>
