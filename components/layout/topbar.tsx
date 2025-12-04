@@ -3,7 +3,7 @@
 import * as React from "react";
 import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
-import { Menu, Sprout, MessageSquare, ImageOff } from "lucide-react";
+import { Menu, Sprout, MessageSquare, ImageOff, Earth } from "lucide-react";
 import Button from "@mui/material/Button";
 import Avatar from "@mui/material/Avatar";
 import { useUIStore } from "@/stores/uiStore";
@@ -71,9 +71,10 @@ export default function MenuAppBar() {
               border: "1px solid #1e293b",
               height: 32,
               "&:hover": { background: "#1e293b" },
+              gap: 0.6, // 👈 adds space between icon and text
             }}
           >
-            🗺 Go to Map
+            <Earth size={16} /> Go to Map
           </Button>
         </Link>
 
@@ -137,8 +138,7 @@ export default function MenuAppBar() {
             }}
           >
             <ImageOff size={16} />
-
-            {isTgCompare ? "Normal Chat" : "TG Compare"}
+            {isTgCompare ? "Normal Chat" : "Geo Compare"}
           </Button>
         </Link>
 
