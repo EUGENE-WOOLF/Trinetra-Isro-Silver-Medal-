@@ -41,7 +41,7 @@ export default function Home() {
           className="text-4xl md:text-6xl font-bold mt-4"
         >
           <GradientText
-            colors={["#40ffaa", "#4079ff", "#40ffaa", "#4079ff", "#40ffaa"]}
+            colors={["#9CA3AF", "#6B7280", "#4B5563", "#6B7280", "#9CA3AF"]}
             animationSpeed={6}
             showBorder={false}
             className="custom-class"
