@@ -4,11 +4,14 @@ export async function POST(req: Request) {
   try {
     const { conversation } = await req.json();
 
-    const result = await fetch(process.env.BACKEND_URL + "/tgcompare", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ conversation }),
-    });
+    const result = await fetch(
+      process.env.NEXT_PUBLIC_BACKEND_URL + "/tgcompare",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ conversation }),
+      }
+    );
 
     const data = await result.json();
 
