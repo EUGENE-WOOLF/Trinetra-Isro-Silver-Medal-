@@ -16,7 +16,7 @@ export async function runAnalysis(payload: {
 
   ///api/tgComparisonApi
   try {
-    const res = await fetch("/api/test/analysisApi", {
+    const res = await fetch("/api/tgComparisonApi", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
