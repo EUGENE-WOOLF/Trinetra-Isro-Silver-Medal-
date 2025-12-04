@@ -15,12 +15,15 @@ import { useConversationStore } from "@/stores/conversationStore";
 import { useHistoryStore } from "@/stores/forHistory/history";
 import { useImageStore } from "@/stores/imageStore";
 import { useAnalysisStore } from "@/stores/apiCallAnalysisStore";
+import { toast } from "sonner";
 
 import TypingLoader from "./TypingLoader";
 import GraphMessage from "./GraphMessage";
 
 import type { Message } from "@/stores/chatStore";
 import type { ChatMessageForModel } from "@/types/grounding/conversation";
+
+let bannerShown = false;
 
 export default function ChatSection() {
   const { messages, addMessage, updateMessage, setLoading, reset } =
@@ -34,6 +37,52 @@ export default function ChatSection() {
   const [input, setInput] = useState("");
   const [showBanner, setShowBanner] = useState(true);
   const [showSuggestions, setShowSuggestions] = useState(true);
+
+  // 🔥 SHOW TOAST ON PAGE LOAD
+  useEffect(() => {
+    if (bannerShown) return; // ⬅️ prevents showing again
+    bannerShown = true; // ⬅️ mark as shown
+
+    requestAnimationFrame(() => {
+      toast.custom((t) => (
+        <div
+          className="
+      flex items-center gap-4
+      rounded-xl border border-white/10 
+      bg-[#111418]/95 backdrop-blur-sm
+      px-5 py-4
+      shadow-[0_0_25px_-5px_rgba(0,0,0,0.6)]
+      text-gray-200 text-sm
+      max-w-[360px]
+      animate-in fade-in slide-in-from-top-4
+    "
+        >
+          {/* Text */}
+          <p className="text-gray-300 leading-relaxed">
+            Want crop-focused satellite analysis?{" "}
+            <span className="text-blue-400 font-medium">Try AgriChat.</span>
+          </p>
+
+          {/* Button */}
+          <button
+            onClick={() => toast.dismiss(t)}
+            className="
+        shrink-0
+        px-3 py-1.5 
+        rounded-lg 
+        bg-[#1e2533] 
+        text-gray-200 text-xs font-medium
+        border border-white/10
+        hover:bg-[#273040] hover:border-white/20
+        transition-all duration-150
+      "
+          >
+            OK
+          </button>
+        </div>
+      ));
+    });
+  }, []);
 
   useEffect(() => {
     return () => reset();
@@ -147,7 +196,7 @@ export default function ChatSection() {
       </div>
 
       {/* Banner */}
-      <AnimatePresence>
+      {/* <AnimatePresence>
         {showBanner && (
           <motion.div
             initial={{ opacity: 0, y: -10 }}
@@ -181,18 +230,16 @@ export default function ChatSection() {
             </button>
           </motion.div>
         )}
-      </AnimatePresence>
-      {/* Suggested Prompts */}
-      {/* Suggested Prompts */}
-      {/* Suggested Prompts */}
+      </AnimatePresence> */}
+
       {/* Suggested Prompts */}
       {showSuggestions && (
         <div className="flex flex-wrap gap-2 mt-1 mb-1">
           {[
             "What is the vegetation density?",
-            "Show me the land composition breakdown.",
-            "What crops are likely present here?",
-            "Analyze soil health from this image.",
+            "Tell me the percentage of land.",
+            "What is the image about?",
+            // "Analyze the biggest structure.",
           ].map((prompt) => (
             <button
               key={prompt}

@@ -3,6 +3,7 @@
 import MenuAppBar from "@/components/layout/topbar";
 import HistorySidebar from "@/components/layout/HistorySidebar";
 import Box from "@mui/material/Box";
+import { Toaster } from "sonner";
 
 export default function MainLayout({
   children,
@@ -24,6 +25,9 @@ export default function MainLayout({
 
       {/* Sidebar Drawer */}
       <HistorySidebar />
+
+      {/* Sonner Toasts — MUST be inside layout */}
+      <Toaster position="top-center" richColors closeButton />
 
       {/* Main Content Area */}
       <Box
