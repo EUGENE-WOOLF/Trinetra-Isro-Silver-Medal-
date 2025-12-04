@@ -6,9 +6,14 @@ import GroundedImage from "@/components/GroundedImage";
 import { useDetectionStore } from "@/stores/useDetectionStore";
 import { useAnalysisStore } from "@/stores/apiCallAnalysisStore";
 import { usePathname } from "next/navigation";
+import { getImageMetadata } from "@/lib/getImageMetadata/getImageMetadata";
+import { useImageMetadataStore } from "@/lib/imageMetadataStore";
 
 export default function AnalysisSectionAgriChat() {
   const pathname = usePathname();
+  const imageClass = useImageMetadataStore((s) => s.imageClass);
+  const setImageClass = useImageMetadataStore((s) => s.setImageClass);
+  const clearImageClass = useImageMetadataStore((s) => s.clearImageClass);
 
   const { imageUrl, widthKm, heightKm, filename } = useImageStore();
   const { result } = useAnalysisStore();
@@ -28,13 +33,28 @@ export default function AnalysisSectionAgriChat() {
   // ⭐ Flush when leaving agrichat or entering it
   useEffect(() => {
     clearDetections();
-  }, [pathname, clearDetections]);
+    clearImageClass();
+  }, [pathname, clearDetections, clearImageClass]);
 
   // Merge detections from model
   useEffect(() => {
     if (!result?.groundingData) return;
     mergeDetections(result.groundingData);
   }, [result, mergeDetections]);
+
+  useEffect(() => {
+    if (!imageUrl) return;
+    const url = imageUrl; // <-- NOW TS knows it's a guaranteed string
+
+    async function load() {
+      const meta = await getImageMetadata(url);
+      if (meta?.image_class) {
+        setImageClass(meta.image_class);
+      }
+    }
+
+    load();
+  }, [imageUrl, setImageClass]);
 
   // Measure panel
   useEffect(() => {
@@ -120,27 +140,30 @@ export default function AnalysisSectionAgriChat() {
       </div>
 
       {/* METADATA */}
+      {/* METADATA */}
       <div className="bg-[#11271b] border border-green-900/40 rounded-2xl p-4">
         <div className="flex gap-3 flex-wrap">
-          {widthKm && heightKm && (
-            <span
-              className="
-              bg-[#1b3a28] px-4 py-2 rounded-xl 
-              text-green-200 text-xs border border-green-900/40
-            "
-            >
-              {widthKm} Km × {heightKm} Km
-            </span>
-          )}
-
+          {/* Filename */}
           {filename && (
             <span
               className="
-              bg-[#1b3a28] px-4 py-2 rounded-xl 
-              text-green-200 text-xs border border-green-900/40
-            "
+          bg-[#1b3a28] px-4 py-2 rounded-xl 
+          text-green-200 text-xs border border-green-900/40
+        "
             >
               {filename}
+            </span>
+          )}
+
+          {/* Image Class */}
+          {imageClass && (
+            <span
+              className="
+          bg-[#1b3a28] px-4 py-2 rounded-xl 
+          text-green-300 text-xs border border-green-900/40
+        "
+            >
+              {imageClass}
             </span>
           )}
         </div>

@@ -12,6 +12,8 @@ import { useImageMetadataStore } from "@/lib/imageMetadataStore";
 export default function AnalysisSection() {
   const imageClass = useImageMetadataStore((s) => s.imageClass);
   const setImageClass = useImageMetadataStore((s) => s.setImageClass);
+  const clearImageClass = useImageMetadataStore((s) => s.clearImageClass);
+
   const pathname = usePathname();
 
   const { imageUrl, filename } = useImageStore();
@@ -32,7 +34,8 @@ export default function AnalysisSection() {
   // ⭐ Flush detections on route change
   useEffect(() => {
     clearDetections();
-  }, [pathname, clearDetections]);
+    clearImageClass();
+  }, [pathname, clearDetections, clearImageClass]);
 
   useEffect(() => {
     if (!result?.groundingData) return;
