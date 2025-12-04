@@ -208,15 +208,32 @@ export default function ChatSection() {
       <AnimatePresence>
         {showBanner && (
           <motion.div
-            initial={{ opacity: 0, y: -6 }}
+            initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            className="p-4 rounded-xl border border-white/10 mt-1 text-gray-200"
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.25 }}
+            className="
+             rounded-xl border border-white/5 
+             bg-[#15181e]/80 backdrop-blur-sm
+             px-5 py-4 
+             flex items-center justify-between
+             shadow-[0_0_20px_-5px_rgba(0,0,0,0.6)]
+           "
           >
-            Want crop-focused satellite analysis? Try AgriChat.
+            <p className="text-gray-200 text-sm tracking-wide">
+              Want crop-focused satellite analysis?{" "}
+              <span className="text-blue-400 font-medium">Try AgriChat.</span>
+            </p>
+
             <button
               onClick={() => setShowBanner(false)}
-              className="ml-3 px-3 py-1 bg-[#1a2333] rounded-lg text-sm"
+              className="
+               px-4 py-1.5 rounded-lg 
+               bg-[#1e2533] text-gray-200 text-sm
+               border border-white/10
+               hover:bg-[#273040] hover:border-white/20
+               transition-all duration-150
+             "
             >
               Ok
             </button>
@@ -251,24 +268,66 @@ export default function ChatSection() {
       </div>
 
       {/* Input Field */}
-      <div className="flex items-center gap-3">
+      {/* INPUT BAR */}
+      <div
+        className="
+    w-full 
+    bg-[#1f2937] 
+    rounded-2xl 
+    flex items-center 
+    px-2 py-2
+    border border-black/30
+  "
+      >
         <input
-          className="flex-1 bg-[#1a2333] p-3 rounded-xl text-gray-200"
+          className="
+      flex-1 
+      bg-[#1f2937] 
+      text-gray-200 
+      placeholder-gray-400 
+      px-4 py-2
+      rounded-xl
+      focus:outline-none
+    "
           placeholder={
-            disabled ? "Upload both images to start..." : "Ask something..."
+            disabled ? "Upload both images to start..." : "Make a query"
           }
           disabled={disabled}
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && sendMessage()}
+          onKeyDown={(e) => {
+            if (disabled) return;
+            if (e.key === "Enter") sendMessage();
+          }}
         />
 
         <button
           onClick={sendMessage}
           disabled={disabled}
-          className="bg-[#1a2333] p-3 rounded-xl"
+          className={`
+      p-3 rounded-xl transition flex items-center justify-center mr-1
+      border border-black/20
+      ${
+        disabled
+          ? "bg-[#4F7CFF]/40 cursor-not-allowed"
+          : "bg-[#4F7CFF] hover:bg-[#3d6df0]"
+      }
+    `}
         >
-          ▶
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            className="h-4 w-4"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="black"
+            strokeWidth="2"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M5 12h14M12 5l7 7-7 7"
+            />
+          </svg>
         </button>
       </div>
     </div>
