@@ -26,18 +26,20 @@ export default function ChatSection() {
   const { messages, addMessage, updateMessage, setLoading, reset } =
     useChatStore();
 
+  const loading = useChatStore((s) => s.loading); // ⬅️ important
+
   const addConv = useConversationStore((s) => s.addMessage);
   const addHistory = useHistoryStore((s) => s.addToHistory);
 
   const [input, setInput] = useState("");
   const [showBanner, setShowBanner] = useState(true);
 
-  // Clear chat on unmount
   useEffect(() => {
     return () => reset();
   }, [reset]);
 
   async function sendMessage() {
+    if (loading) return; // ⬅️ prevents double send
     if (!input.trim()) return;
 
     const img = useImageStore.getState();
@@ -46,9 +48,7 @@ export default function ChatSection() {
     const sessionId = getSessionId();
     setShowBanner(false);
 
-    /******************************
-     * 1. UI — add user message
-     ******************************/
+    // USER MESSAGE → UI
     const uiUser: Message = {
       id: crypto.randomUUID(),
       role: "user",
@@ -56,42 +56,31 @@ export default function ChatSection() {
     };
     addMessage(uiUser);
 
-    /******************************
-     * 2. MODEL — format
-     ******************************/
+    // MODEL PAYLOAD
     const modelUser: ChatMessageForModel = {
       role: "user",
       content: [
         { type: "image", image: img.imageUrl! },
-        {
-          type: "dimensions",
-          height: img.heightKm!,
-          width: img.widthKm!,
-        },
+        { type: "dimensions", height: img.heightKm!, width: img.widthKm! },
         { type: "text", text: input },
       ],
     };
     addConv(modelUser);
     addHistory(modelUser);
 
-    /******************************
-     * 3. DB — store user message
-     ******************************/
+    // SAVE USER MESSAGE
     await supabase.from("chat_history").insert({
       session_id: sessionId,
       role: "user",
       content: { text: input },
     });
 
-    /******************************
-     * 4. Auto-title first message
-     ******************************/
+    // AUTO TITLE FIRST MESSAGE
     const userMsgs = useHistoryStore
       .getState()
       .history.filter((m) => m.role === "user");
 
     const beforeCount = userMsgs.length - 1;
-
     if (beforeCount === 0) {
       const title =
         input.length > 60 ? input.slice(0, 57).trimEnd() + "..." : input;
@@ -102,12 +91,11 @@ export default function ChatSection() {
         .eq("id", sessionId);
     }
 
-    /******************************
-     * 5. UI — assistant placeholder
-     ******************************/
+    // CLEAN INPUT + set loading
     setInput("");
     setLoading(true);
 
+    // TEMP ASSISTANT BUBBLE
     const assistantId = crypto.randomUUID();
     addMessage({
       id: assistantId,
@@ -116,31 +104,23 @@ export default function ChatSection() {
       graph: null,
     });
 
-    /******************************
-     * 6. Create payload for AI
-     ******************************/
     const payload = {
       conversation: useHistoryStore.getState().history,
     };
+
     prettyLog("🔥 PAYLOAD", payload);
 
-    /******************************
-     * 7. RUN AI ANALYSIS
-     ******************************/
+    // RUN MODEL
     await runAnalysis(payload);
     const result = useAnalysisStore.getState().result;
 
-    /******************************
-     * 8. UI — update assistant
-     ******************************/
+    // UI UPDATE
     updateMessage(assistantId, {
       text: result?.answer ?? "No answer received.",
       graph: result?.graph ?? null,
     });
 
-    /******************************
-     * 9. DB — insert assistant
-     ******************************/
+    // SAVE
     if (result?.answer) {
       await supabase.from("chat_history").insert({
         session_id: sessionId,
@@ -159,6 +139,7 @@ export default function ChatSection() {
 
   return (
     <div className="flex-1 bg-[#111417] rounded-2xl p-6 flex flex-col gap-4 overflow-hidden">
+      {/* HEADER */}
       <div className="text-gray-200 text-lg font-medium flex items-center gap-2">
         <MessagesSquare className="w-5 h-5" />
         Chat
@@ -171,7 +152,7 @@ export default function ChatSection() {
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
-            className="p-4 rounded-xl border border-white/10 mt-1 text-gray-200"
+            className="p-4 rounded-xl border border-white/10 mt-1 text-gray-200 bg-[#14171d]"
           >
             Want crop-focused satellite analysis? Try AgriChat.
             <button
@@ -184,18 +165,21 @@ export default function ChatSection() {
         )}
       </AnimatePresence>
 
-      {/* MESSAGES */}
+      {/* Messages */}
       <div className="flex-1 overflow-y-auto pr-1 space-y-4 mt-2">
         {messages.map((msg) => (
           <motion.div
             key={msg.id}
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className={`p-4 rounded-xl ${
-              msg.role === "user"
-                ? "bg-[#1f2a3d] ml-auto max-w-[75%]"
-                : "bg-[#1a2333] mr-auto max-w-[75%]"
-            }`}
+            className={`
+              p-4 rounded-xl max-w-[75%] border transition-all duration-150
+              ${
+                msg.role === "user"
+                  ? "bg-[#1f2a3d] border-[#2a3550] ml-auto text-gray-100"
+                  : "bg-[#171b22] border-[#2a2e33] mr-auto text-gray-200"
+              }
+            `}
           >
             {msg.text === "loading" ? (
               <TypingLoader />
@@ -210,46 +194,48 @@ export default function ChatSection() {
         ))}
       </div>
 
-      {/* INPUT */}
-      {/* INPUT */}
+      {/* INPUT BAR */}
       <div
         className="
-  w-full 
-  bg-[#1f2937] 
-  rounded-2xl 
-  flex items-center 
-  px-2 py-2
-  border border-black/30
-"
+          w-full 
+          bg-[#1f2937] 
+          rounded-2xl 
+          flex items-center 
+          px-2 py-2
+          border border-black/30
+        "
       >
         <input
           className="
-      flex-1 
-      bg-[#1f2937] 
-      text-gray-200 
-      placeholder-gray-400 
-      px-4 py-2
-      rounded-xl
-      focus:outline-none
-    "
+            flex-1 
+            bg-[#1f2937] 
+            text-gray-200 
+            placeholder-gray-400 
+            px-4 py-2
+            rounded-xl
+            focus:outline-none
+          "
           placeholder="Make a query"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && sendMessage()}
+          onKeyDown={(e) => {
+            if (loading) return; // ⬅️ disable enter
+            if (e.key === "Enter") sendMessage();
+          }}
         />
 
         <button
           onClick={sendMessage}
-          className="
-      bg-[#4F7CFF]
-      hover:bg-[#3d6df0]
-      p-3 
-      rounded-xl
-      transition
-      flex items-center justify-center
-      border border-black/20
-      mr-1
-    "
+          disabled={loading} // ⬅️ button disabled
+          className={`
+            p-3 rounded-xl transition flex items-center justify-center mr-1
+            border border-black/20
+            ${
+              loading
+                ? "bg-[#4F7CFF]/40 cursor-not-allowed"
+                : "bg-[#4F7CFF] hover:bg-[#3d6df0]"
+            }
+          `}
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
