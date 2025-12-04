@@ -33,7 +33,7 @@ const MapContainer = forwardRef<MapRefHandle>((props, ref) => {
     const map = new MTMap({
       container: containerRef.current,
       style: "satellite",
-      center: [80.23493, 26.511383],
+      center: [80.23, 13.72], // [lng, lat] → Sriharikota / SDSC
       zoom: 15,
     });
 

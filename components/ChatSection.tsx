@@ -149,15 +149,32 @@ export default function ChatSection() {
       <AnimatePresence>
         {showBanner && (
           <motion.div
-            initial={{ opacity: 0, y: -6 }}
+            initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            className="p-4 rounded-xl border border-white/10 mt-1 text-gray-200 bg-[#14171d]"
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.25 }}
+            className="
+        rounded-xl border border-white/5 
+        bg-[#15181e]/80 backdrop-blur-sm
+        px-5 py-4 
+        flex items-center justify-between
+        shadow-[0_0_20px_-5px_rgba(0,0,0,0.6)]
+      "
           >
-            Want crop-focused satellite analysis? Try AgriChat.
+            <p className="text-gray-200 text-sm tracking-wide">
+              Want crop-focused satellite analysis?{" "}
+              <span className="text-blue-400 font-medium">Try AgriChat.</span>
+            </p>
+
             <button
               onClick={() => setShowBanner(false)}
-              className="ml-3 px-3 py-1 bg-[#1a2333] rounded-lg text-sm"
+              className="
+          px-4 py-1.5 rounded-lg 
+          bg-[#1e2533] text-gray-200 text-sm
+          border border-white/10
+          hover:bg-[#273040] hover:border-white/20
+          transition-all duration-150
+        "
             >
               Ok
             </button>
