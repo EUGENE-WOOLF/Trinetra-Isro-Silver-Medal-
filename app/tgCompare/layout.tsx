@@ -19,13 +19,8 @@ export default function MainLayout({
         color: "white",
       }}
     >
-      {/* Top Navbar */}
       <MenuAppBar />
-
-      {/* Sidebar Drawer */}
       <HistorySidebar />
-
-      {/* Main Content Area */}
       <Box
         component="main"
         sx={{

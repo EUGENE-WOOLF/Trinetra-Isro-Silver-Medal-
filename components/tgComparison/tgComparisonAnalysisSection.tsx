@@ -5,11 +5,11 @@ import { useTgComparisonStore } from "@/stores/tgComparison/useTgComparisonStore
 import {
   uploadFile,
   getPublicUrl,
-  createSignedUrl,
 } from "@/lib/tgComparison/supbaseClientTsStorage";
 import { prettyLog } from "@/lib/devLogger";
 
 export default function TgComparisonAnalysisSection() {
+  // ✅ Correct Zustand usage — triggers rerender when store updates
   const tg = useTgComparisonStore((s) => s.tgComparisonStore);
   const setTg = useTgComparisonStore((s) => s.setTgComparisonStore);
 
@@ -18,43 +18,62 @@ export default function TgComparisonAnalysisSection() {
       id: crypto.randomUUID(),
       image1_url: null,
       image2_url: null,
-      image1_gsd: null,
-      image2_gsd: null,
+      image1_gsd: 0,
+      image2_gsd: 0,
       created_at: new Date().toISOString(),
     };
   }
 
-  async function updateLeft(file: File, gsd?: number) {
+  /*************************************************
+   * LEFT IMAGE UPLOADER
+   *************************************************/
+  async function updateLeft(file: File, gsd: number = 0) {
+    console.log("⬅️ updateLeft CALLED");
+
     const { path } = await uploadFile(file);
     const publicUrl = await getPublicUrl(path);
-    console.log(publicUrl);
+    console.log("⬅️ LEFT URL =", publicUrl);
 
-    const url = publicUrl;
-    const current = tg ?? getBaseObject();
+    // ❗ Always read the latest store state (no stale closure)
+    const current =
+      useTgComparisonStore.getState().tgComparisonStore ?? getBaseObject();
+
+    // ❗ Now update
+    setTg({
+      ...current,
+      image1_url: publicUrl,
+      image1_gsd: gsd,
+    });
+
+    console.log("⬅️ UPDATED LEFT STORE =", useTgComparisonStore.getState());
+  }
+
+  /*************************************************
+   * RIGHT IMAGE UPLOADER
+   *************************************************/
+  async function updateRight(file: File, gsd: number = 0) {
+    console.log("➡️ updateRight CALLED");
+
+    const { path } = await uploadFile(file);
+    const publicUrl = await getPublicUrl(path);
+    console.log("➡️ RIGHT URL =", publicUrl);
+
+    const current =
+      useTgComparisonStore.getState().tgComparisonStore ?? getBaseObject();
 
     setTg({
       ...current,
-      image1_url: url,
-      image1_gsd: gsd ?? null,
+      image2_url: publicUrl,
+      image2_gsd: gsd,
     });
+
+    console.log("➡️ UPDATED RIGHT STORE =", useTgComparisonStore.getState());
   }
 
-  async function updateRight(file: File, gsd?: number) {
-    const { path } = await uploadFile(file);
-    const publicUrl = await getPublicUrl(path);
-    console.log(publicUrl);
-
-    const url = publicUrl;
-    const current = tg ?? getBaseObject();
-
-    setTg({
-      ...current,
-      image2_url: url,
-      image2_gsd: gsd ?? null,
-    });
-  }
-  const tgState = useTgComparisonStore.getState();
-  // prettyLog("TgComparisonAnalysisSection tgState:", tgState);
+  /*************************************************
+   * DEBUGGING (optional)
+   *************************************************/
+  console.log("📦 TG STORE (RENDER) =", tg);
 
   return (
     <div className="flex-[1.4] bg-[#0f1624] rounded-2xl p-6 flex flex-col gap-6">
@@ -63,7 +82,7 @@ export default function TgComparisonAnalysisSection() {
       </h2>
 
       <div className="flex-1 grid grid-cols-2 gap-4 items-start">
-        {/* LEFT */}
+        {/* LEFT IMAGE */}
         <div className="w-full">
           <div className="aspect-square rounded-2xl overflow-hidden bg-[#0b1724] flex items-center justify-center">
             {tg?.image1_url ? (
@@ -83,7 +102,7 @@ export default function TgComparisonAnalysisSection() {
           </div>
         </div>
 
-        {/* RIGHT */}
+        {/* RIGHT IMAGE */}
         <div className="w-full">
           <div className="aspect-square rounded-2xl overflow-hidden bg-[#0b1724] flex items-center justify-center">
             {tg?.image2_url ? (
@@ -96,7 +115,7 @@ export default function TgComparisonAnalysisSection() {
               <div className="w-full h-full flex items-center justify-center p-4">
                 <DropZoneReact
                   label="Upload Right Image"
-                  onFile={updateRight}
+                  onFile={(file, gsd) => updateRight(file, gsd)}
                 />
               </div>
             )}

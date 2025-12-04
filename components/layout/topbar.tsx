@@ -3,7 +3,7 @@
 import * as React from "react";
 import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
-import { Menu, Sprout, MessageSquare } from "lucide-react";
+import { Menu, Sprout, MessageSquare, ImageOff } from "lucide-react";
 import Button from "@mui/material/Button";
 import Avatar from "@mui/material/Avatar";
 import { useUIStore } from "@/stores/uiStore";
@@ -15,6 +15,7 @@ export default function MenuAppBar() {
   const pathname = usePathname();
 
   const isAgriChat = pathname.startsWith("/agrichat");
+  const isTgCompare = pathname.startsWith("/tgcompare");
 
   return (
     <Box
@@ -29,7 +30,7 @@ export default function MenuAppBar() {
         position: "relative",
       }}
     >
-      {/* LEFT SIDE — Hamburger */}
+      {/* LEFT — Hamburger */}
       <IconButton
         onClick={toggleSidebar}
         sx={{
@@ -38,16 +39,13 @@ export default function MenuAppBar() {
           background: "#162133",
           borderRadius: "10px",
           border: "1px solid #1e293b",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
           "&:hover": { background: "#1e293b" },
         }}
       >
         <Menu size={18} color="#82aaff" strokeWidth={2.2} />
       </IconButton>
 
-      {/* CENTER TITLE — TRINETRAI */}
+      {/* CENTER TITLE */}
       <Box
         sx={{
           position: "absolute",
@@ -56,27 +54,9 @@ export default function MenuAppBar() {
           top: 16,
           pointerEvents: "none",
         }}
-      >
-        {/* <span
-          style={{
-            fontSize: "2.4rem",
-            fontWeight: 800,
-            letterSpacing: "0.12em",
-            background: "linear-gradient(90deg, #60a5fa, #34d3ff)",
-            WebkitBackgroundClip: "text",
-            WebkitTextFillColor: "transparent",
-            fontFamily: "Inter, sans-serif",
-            textShadow:
-              "0 0 12px rgba(52,211,255,0.25), 0 0 24px rgba(96,165,250,0.15)",
-            padding: "4px 12px",
-            borderRadius: "12px",
-          }}
-        >
-          TRINETRA
-        </span> */}
-      </Box>
+      ></Box>
 
-      {/* RIGHT SIDE */}
+      {/* RIGHT BUTTONS */}
       <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
         {/* Go to Map */}
         <Link href="/map" style={{ textDecoration: "none" }}>
@@ -90,7 +70,6 @@ export default function MenuAppBar() {
               py: 0.6,
               border: "1px solid #1e293b",
               height: 32,
-              minWidth: "auto",
               "&:hover": { background: "#1e293b" },
             }}
           >
@@ -98,7 +77,7 @@ export default function MenuAppBar() {
           </Button>
         </Link>
 
-        {/* Chat Toggle */}
+        {/* NORMAL CHAT / AGRICHAT Toggle */}
         <Link
           href={isAgriChat ? "/chat" : "/agrichat"}
           style={{ textDecoration: "none" }}
@@ -113,7 +92,6 @@ export default function MenuAppBar() {
               py: 0.6,
               border: "1px solid #1e293b",
               height: 32,
-              minWidth: "auto",
               display: "flex",
               alignItems: "center",
               gap: 0.6,
@@ -126,9 +104,36 @@ export default function MenuAppBar() {
               </>
             ) : (
               <>
-                <Sprout size={16} /> Agrichat
+                <Sprout size={16} /> AgriChat
               </>
             )}
+          </Button>
+        </Link>
+
+        {/* TGCOMPARE Toggle */}
+        <Link
+          href={isTgCompare ? "/chat" : "/tgCompare"}
+          style={{ textDecoration: "none" }}
+        >
+          <Button
+            sx={{
+              textTransform: "none",
+              color: "#82aaff",
+              fontSize: "0.8rem",
+              borderRadius: "10px",
+              px: 1.8,
+              py: 0.6,
+              border: "1px solid #1e293b",
+              height: 32,
+              display: "flex",
+              alignItems: "center",
+              gap: 0.6,
+              "&:hover": { background: "#1e293b" },
+            }}
+          >
+            <ImageOff size={16} />
+
+            {isTgCompare ? "Normal Chat" : "TG Compare"}
           </Button>
         </Link>
 

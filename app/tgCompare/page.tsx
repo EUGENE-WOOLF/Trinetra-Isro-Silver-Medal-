@@ -1,4 +1,4 @@
-import ChatSection from "@/components/ChatSection";
+import ChatSection from "@/components/tgComparison/tgComparisonChatSection";
 import TgComparisonAnalysisSection from "@/components/tgComparison/tgComparisonAnalysisSection";
 
 export default function TGComparisonChat() {

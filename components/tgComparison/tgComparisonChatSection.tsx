@@ -1,23 +1,40 @@
 "use client";
 
+/**
+ * ChatSection handles:
+ * - Rendering chat messages
+ * - Sending user text input
+ * - Building the model-ready payload
+ * - Triggering /api/test/analysisApi
+ * - Storing chat history in Supabase
+ * - Tracking TG Comparison images + GSD
+ */
+
 import ReactMarkdown from "react-markdown";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
 import { supabase } from "@/lib/supabaseClient";
-import { getSessionId } from "@/lib/sessionId";
-import { MessagesSquare } from "lucide-react";
 import { prettyLog } from "@/lib/devLogger";
-import { runAnalysis } from "@/lib/apiRunAnalysis";
-import { useChatStore } from "@/stores/chatStore";
-import { useConversationStore } from "@/stores/conversationStore";
-import { useHistoryStore } from "@/stores/forHistory/history";
-import { useImageStore } from "@/stores/imageStore";
+import TypingLoader from "../TypingLoader";
+
+// Zustand Stores
 import { useAnalysisStore } from "@/stores/apiCallAnalysisStore";
 import { useTgComparisonStore } from "@/stores/tgComparison/useTgComparisonStore";
-import TypingLoader from "../TypingLoader";
+import { useConversationStore } from "@/stores/conversationStore";
+import { useChatStore } from "@/stores/chatStore";
+import { useHistoryStore } from "@/stores/forHistory/history";
+
+// Components
 import GraphMessage from "../GraphMessage";
 
+// Helpers
+// import { runAnalysis } from "@/lib/apiRunAnalysis";
+import { getSessionId } from "@/lib/sessionId";
+import { MessagesSquare } from "lucide-react";
+import { runAnalysis } from "@/lib/tgCompare/tgCompareApiRunAnalysis";
+
+// Types
 import type { Message } from "@/stores/chatStore";
 import type { ChatMessageForModel } from "@/types/grounding/conversation";
 
@@ -28,26 +45,41 @@ export default function ChatSection() {
   const addConv = useConversationStore((s) => s.addMessage);
   const addHistory = useHistoryStore((s) => s.addToHistory);
 
+  const { tgComparisonStore: tg } = useTgComparisonStore();
+
   const [input, setInput] = useState("");
   const [showBanner, setShowBanner] = useState(true);
 
-  // Clear chat on unmount
+  const disabled = !tg?.image1_url || !tg?.image2_url || tg.image1_url === null;
+
   useEffect(() => {
     return () => reset();
   }, [reset]);
 
   async function sendMessage() {
-    if (!input.trim()) return;
+    console.log("🔥 sendMessage CALLED");
+    console.log("📥 input =", input);
+    console.log("🟦 disabled =", disabled);
+    console.log("🗂 TG Store =", tg);
 
-    const img = useImageStore.getState();
-    if (!img.imageUrl) return;
+    if (!input.trim()) {
+      console.log("❌ BLOCKED: empty input");
+      return;
+    }
+
+    if (disabled) {
+      console.log("❌ BLOCKED: Chat is disabled (missing images)");
+      return;
+    }
+
+    console.log("✅ Sending message...");
 
     const sessionId = getSessionId();
     setShowBanner(false);
 
-    /******************************
-     * 1. UI — add user message
-     ******************************/
+    /**
+     * 1. UI — Add user message
+     */
     const uiUser: Message = {
       id: crypto.randomUUID(),
       role: "user",
@@ -55,43 +87,45 @@ export default function ChatSection() {
     };
     addMessage(uiUser);
 
-    /******************************
-     * 2. MODEL — format
-     ******************************/
+    /**
+     * 2. MODEL — Build message for AI pipeline
+     */
     const modelUser: ChatMessageForModel = {
       role: "user",
       content: [
-        { type: "image", image: img.imageUrl! },
+        { type: "image1", image: tg.image1_url ?? "" },
+        { type: "image2", image: tg.image2_url ?? "" },
         {
           type: "dimensions",
-          height: img.heightKm!,
-          width: img.widthKm!,
+          height: tg.image1_gsd ?? 0,
+          width: tg.image2_gsd ?? 0,
         },
         { type: "text", text: input },
       ],
     };
+
+    prettyLog("📝 MODEL USER MSG", modelUser);
+
     addConv(modelUser);
     addHistory(modelUser);
 
-    /******************************
-     * 3. DB — store user message
-     ******************************/
+    /**
+     * 3. DB — Store user message
+     */
     await supabase.from("chat_history").insert({
       session_id: sessionId,
       role: "user",
       content: { text: input },
     });
 
-    /******************************
+    /**
      * 4. Auto-title first message
-     ******************************/
+     */
     const userMsgs = useHistoryStore
       .getState()
       .history.filter((m) => m.role === "user");
 
-    const beforeCount = userMsgs.length - 1;
-
-    if (beforeCount === 0) {
+    if (userMsgs.length === 1) {
       const title =
         input.length > 60 ? input.slice(0, 57).trimEnd() + "..." : input;
 
@@ -101,9 +135,9 @@ export default function ChatSection() {
         .eq("id", sessionId);
     }
 
-    /******************************
-     * 5. UI — assistant placeholder
-     ******************************/
+    /**
+     * 5. UI — Assistant placeholder
+     */
     setInput("");
     setLoading(true);
 
@@ -115,31 +149,32 @@ export default function ChatSection() {
       graph: null,
     });
 
-    /******************************
-     * 6. Create payload for AI
-     ******************************/
+    /**
+     * 6. Build full conversation payload
+     */
     const payload = {
       conversation: useHistoryStore.getState().history,
     };
-    prettyLog("🔥 PAYLOAD", payload);
 
-    /******************************
-     * 7. RUN AI ANALYSIS
-     ******************************/
+    // prettyLog("📦 PAYLOAD", payload);
+
+    /**
+     * 7. AI Request
+     */
     await runAnalysis(payload);
     const result = useAnalysisStore.getState().result;
 
-    /******************************
-     * 8. UI — update assistant
-     ******************************/
+    /**
+     * 8. Update assistant's placeholder
+     */
     updateMessage(assistantId, {
       text: result?.answer ?? "No answer received.",
       graph: result?.graph ?? null,
     });
 
-    /******************************
-     * 9. DB — insert assistant
-     ******************************/
+    /**
+     * 9. DB — Store assistant message
+     */
     if (result?.answer) {
       await supabase.from("chat_history").insert({
         session_id: sessionId,
@@ -156,14 +191,20 @@ export default function ChatSection() {
     setLoading(false);
   }
 
+  /**
+   * -----------------------------------------
+   * Component Render
+   * -----------------------------------------
+   */
   return (
     <div className="flex-1 bg-[#0f1624] rounded-2xl p-6 flex flex-col gap-4 overflow-hidden">
+      {/* Section Header */}
       <div className="text-gray-200 text-lg font-medium flex items-center gap-2">
         <MessagesSquare className="w-5 h-5" />
         Chat
       </div>
 
-      {/* Banner */}
+      {/* Intro Banner */}
       <AnimatePresence>
         {showBanner && (
           <motion.div
@@ -183,7 +224,7 @@ export default function ChatSection() {
         )}
       </AnimatePresence>
 
-      {/* MESSAGES */}
+      {/* Messages List */}
       <div className="flex-1 overflow-y-auto pr-1 space-y-4 mt-2">
         {messages.map((msg) => (
           <motion.div
@@ -209,17 +250,24 @@ export default function ChatSection() {
         ))}
       </div>
 
-      {/* INPUT */}
+      {/* Input Field */}
       <div className="flex items-center gap-3">
         <input
           className="flex-1 bg-[#1a2333] p-3 rounded-xl text-gray-200"
-          placeholder="Ask something..."
+          placeholder={
+            disabled ? "Upload both images to start..." : "Ask something..."
+          }
+          disabled={disabled}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && sendMessage()}
         />
 
-        <button onClick={sendMessage} className="bg-[#1a2333] p-3 rounded-xl">
+        <button
+          onClick={sendMessage}
+          disabled={disabled}
+          className="bg-[#1a2333] p-3 rounded-xl"
+        >
           ▶
         </button>
       </div>
