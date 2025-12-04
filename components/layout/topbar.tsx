@@ -15,7 +15,7 @@ export default function MenuAppBar() {
   const pathname = usePathname();
 
   const isAgriChat = pathname.startsWith("/agrichat");
-  const isTgCompare = pathname.startsWith("/tgCompare");
+  const isTgCompare = pathname.startsWith("/tgCmpare");
 
   return (
     <Box

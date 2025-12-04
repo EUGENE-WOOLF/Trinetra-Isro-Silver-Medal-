@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import Link from "next/link";
+import GradientText from "@/components/GradientText";
 
 export default function Home() {
   return (
@@ -39,7 +40,14 @@ export default function Home() {
           transition={{ delay: 0.2, duration: 1, ease: "easeOut" }}
           className="text-4xl md:text-6xl font-bold mt-4"
         >
-          TRINETRA
+          <GradientText
+            colors={["#40ffaa", "#4079ff", "#40ffaa", "#4079ff", "#40ffaa"]}
+            animationSpeed={6}
+            showBorder={false}
+            className="custom-class"
+          >
+            TRINETRA
+          </GradientText>
         </motion.h1>
 
         {/* Tagline */}
