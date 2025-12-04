@@ -3,8 +3,8 @@ import TgComparisonAnalysisSection from "@/components/tgComparison/tgComparisonA
 
 export default function TGComparisonChat() {
   return (
-    <div className="w-full flex justify-center mt-4">
-      <div className="w-[1360px] h-[calc(100vh-120px)] flex gap-6">
+    <div className="w-full flex justify-center mt-2">
+      <div className="w-[1360px] h-[calc(100vh-75px)] flex gap-6">
         <ChatSection />
         <TgComparisonAnalysisSection />
       </div>

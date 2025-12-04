@@ -15,7 +15,7 @@ export default function MainLayout({
         height: "100vh",
         display: "flex",
         flexDirection: "column",
-        background: "#0d1117",
+        background: "#000000",
         color: "white",
       }}
     >
@@ -31,7 +31,7 @@ export default function MainLayout({
         sx={{
           flexGrow: 1,
           overflowY: "auto",
-          p: 0,
+          px: 1.5,
         }}
       >
         {children}

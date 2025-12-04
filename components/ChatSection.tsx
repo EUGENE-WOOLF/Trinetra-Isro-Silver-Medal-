@@ -158,7 +158,7 @@ export default function ChatSection() {
   }
 
   return (
-    <div className="flex-1 bg-[#0f1624] rounded-2xl p-6 flex flex-col gap-4 overflow-hidden">
+    <div className="flex-1 bg-[#111417] rounded-2xl p-6 flex flex-col gap-4 overflow-hidden">
       <div className="text-gray-200 text-lg font-medium flex items-center gap-2">
         <MessagesSquare className="w-5 h-5" />
         Chat

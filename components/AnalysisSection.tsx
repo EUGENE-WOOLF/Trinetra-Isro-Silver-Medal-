@@ -69,7 +69,7 @@ export default function AnalysisSection() {
   }, []);
 
   return (
-    <div className="flex-[1.4] bg-[#0f1624] rounded-2xl p-6 flex flex-col gap-4 overflow-hidden">
+    <div className="flex-[1.4] bg-[#111417] rounded-2xl p-6 flex flex-col gap-4 overflow-hidden">
       {/* CATEGORY CHIPS */}
       {categories.length > 0 && (
         <div
@@ -114,7 +114,7 @@ export default function AnalysisSection() {
       {/* IMAGE PANEL */}
       <div
         ref={containerRef}
-        className="flex-1 rounded-2xl bg-[#111827] overflow-hidden flex items-center justify-center"
+        className="flex-1 rounded-2xl bg-[#111417] overflow-hidden flex items-center justify-center"
       >
         {!imageUrl && <div className="text-gray-500">No image uploaded</div>}
 

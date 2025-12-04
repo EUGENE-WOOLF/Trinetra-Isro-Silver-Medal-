@@ -26,7 +26,7 @@ export default function MainLayout({
         sx={{
           flexGrow: 1,
           overflowY: "auto",
-          p: 3,
+          px: 1.5,
         }}
       >
         {children}
