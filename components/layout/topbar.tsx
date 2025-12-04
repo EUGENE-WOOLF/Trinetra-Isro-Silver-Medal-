@@ -85,17 +85,22 @@ export default function MenuAppBar() {
           <Button
             sx={{
               textTransform: "none",
-              color: "#82aaff",
+              color: "#4ade80", // green-400
               fontSize: "0.8rem",
               borderRadius: "10px",
               px: 1.8,
               py: 0.6,
-              border: "1px solid #1e293b",
+              border: "1px solid #1f3d2b", // deep green border
               height: 32,
               display: "flex",
               alignItems: "center",
               gap: 0.6,
-              "&:hover": { background: "#1e293b" },
+              transition: "all 0.2s ease",
+              "&:hover": {
+                background: "rgba(34,197,94,0.15)", // soft green hover
+                borderColor: "#22c55e", // green-500
+                color: "#22c55e",
+              },
             }}
           >
             {isAgriChat ? (
