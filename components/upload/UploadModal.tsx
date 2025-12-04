@@ -160,8 +160,20 @@ export default function UploadModal({
                 Close
               </button>
 
-              <button disabled className="bg-gray-600 px-6 py-2 rounded-xl">
-                Next
+              <button
+                onClick={handleNext}
+                disabled={!isValidInput() || uploading}
+                className={`
+    px-6 py-2 rounded-xl bg-white text-black font-medium 
+    transition-all duration-200
+    ${
+      !isValidInput() || uploading
+        ? "opacity-40 cursor-not-allowed"
+        : "hover:bg-gray-100 hover:scale-[1.03] hover:shadow-lg cursor-pointer"
+    }
+  `}
+              >
+                {uploading ? "Uploading..." : "Next"}
               </button>
             </div>
           </>
