@@ -76,7 +76,7 @@ export default function UploadModal({
     setUploading(true);
 
     // ⭐ Redirect to loading animation screen
-    router.push("/loading-screen");
+    router.replace("/loading-screen");
 
     try {
       const { path } = await uploadFile(file);
@@ -125,7 +125,7 @@ export default function UploadModal({
       if (latest) setSessions(latest);
 
       // ⭐ Finally go to chat
-      router.push("/chat");
+      router.replace("/chat");
     } catch (err: any) {
       setUploadError(err.message || "Upload failed.");
     } finally {

@@ -27,9 +27,6 @@ export default function MapPage() {
   return (
     <div className="relative w-full h-screen">
       <MapContainer />
-
-      {/* Floating combined button bar */}
-      {/* Floating combined button bar */}
       <div
         className="
     absolute bottom-6 left-1/2 -translate-x-1/2 z-50
@@ -60,7 +57,6 @@ export default function MapPage() {
 
         <div className="w-px h-5 bg-black/10"></div>
 
-        {/* Upload Button */}
         <button
           onClick={handleOpenEmptyUpload}
           className="
