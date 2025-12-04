@@ -75,56 +75,48 @@ export default function UploadModal({
     setUploadError(null);
     setUploading(true);
 
+    // ⭐ Redirect to loading animation screen
+    router.push("/loading-screen");
+
     try {
-      // Upload file to storage
       const { path } = await uploadFile(file);
 
       let publicUrl = getPublicUrl(path);
-      if (!publicUrl) {
-        publicUrl = await createSignedUrl(path, 3600);
-      }
+      if (!publicUrl) publicUrl = await createSignedUrl(path, 3600);
 
-      const lengthNum = Number(gsd) || 0; // default 0
-      const widthNum = 0;
+      const lengthNum = Number(gsd) || 0;
 
-      // Insert into "images" table
-      const { data: inserted, error } = await supabase
+      const { data: inserted } = await supabase
         .from("images")
         .insert({
           filename: file.name,
-          width_km: widthNum,
+          width_km: 0,
           height_km: lengthNum,
           image_url: publicUrl,
         })
         .select()
         .single();
 
-      if (error) throw error;
-
       const parentId = inserted.id;
 
-      // Clear old detections
       useDetectionStore.getState().clearDetections();
 
-      // Save image state
       setImage({
         parentId,
         imageUrl: publicUrl,
-        widthKm: widthNum,
+        widthKm: 0,
         heightKm: lengthNum,
         filename: file.name,
       });
 
-      // Create new chat session
       await supabase.from("chat_sessions").insert({
         id: parentId,
         title: file.name,
         image_url: publicUrl,
-        width_km: widthNum,
+        width_km: 0,
         height_km: lengthNum,
       });
 
-      // Refresh chat session list
       const { data: latest } = await supabase
         .from("chat_sessions")
         .select("*")
@@ -132,7 +124,7 @@ export default function UploadModal({
 
       if (latest) setSessions(latest);
 
-      onClose();
+      // ⭐ Finally go to chat
       router.push("/chat");
     } catch (err: any) {
       setUploadError(err.message || "Upload failed.");
