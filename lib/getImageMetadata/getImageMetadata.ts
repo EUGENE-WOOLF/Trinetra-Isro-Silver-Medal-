@@ -1,8 +1,8 @@
 // src/lib/getImageMetadata.ts
 export async function getImageMetadata(imageUrl: string) {
   try {
-    const endpoint =
-      "https://isro-backend-api-849482799622.us-central1.run.app/api/metaDataImage";
+    const endpoint = process.env.BACKEND_URL + "/api/metaDataImage";
+    //   "https://isro-backend-api-849482799622.us-central1.run.app/api/metaDataImage";
 
     const res = await fetch(endpoint, {
       method: "POST",
