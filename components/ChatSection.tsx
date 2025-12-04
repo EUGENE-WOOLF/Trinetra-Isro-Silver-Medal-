@@ -211,17 +211,60 @@ export default function ChatSection() {
       </div>
 
       {/* INPUT */}
-      <div className="flex items-center gap-3">
+      {/* INPUT */}
+      <div
+        className="
+  w-full 
+  bg-[#1f2937] 
+  rounded-2xl 
+  flex items-center 
+  px-2 py-2
+  border border-black/30
+"
+      >
         <input
-          className="flex-1 bg-[#1a2333] p-3 rounded-xl text-gray-200"
-          placeholder="Ask something..."
+          className="
+      flex-1 
+      bg-[#1f2937] 
+      text-gray-200 
+      placeholder-gray-400 
+      px-4 py-2
+      rounded-xl
+      focus:outline-none
+    "
+          placeholder="Make a query"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && sendMessage()}
         />
 
-        <button onClick={sendMessage} className="bg-[#1a2333] p-3 rounded-xl">
-          ▶
+        <button
+          onClick={sendMessage}
+          className="
+      bg-[#4F7CFF]
+      hover:bg-[#3d6df0]
+      p-3 
+      rounded-xl
+      transition
+      flex items-center justify-center
+      border border-black/20
+      mr-1
+    "
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            className="h-4 w-4"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="black"
+            strokeWidth="2"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M5 12h14M12 5l7 7-7 7"
+            />
+          </svg>
         </button>
       </div>
     </div>

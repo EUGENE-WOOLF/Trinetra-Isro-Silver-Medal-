@@ -8,6 +8,7 @@ import { useAnalysisStore } from "@/stores/apiCallAnalysisStore";
 import { usePathname } from "next/navigation";
 import { getImageMetadata } from "@/lib/getImageMetadata/getImageMetadata";
 import { useImageMetadataStore } from "@/lib/imageMetadataStore";
+import MetaBar from "@/components/MetaBar";
 
 export default function AnalysisSection() {
   const imageClass = useImageMetadataStore((s) => s.imageClass);
@@ -16,7 +17,7 @@ export default function AnalysisSection() {
 
   const pathname = usePathname();
 
-  const { imageUrl, filename } = useImageStore();
+  const { imageUrl, filename, heightKm: gsd } = useImageStore();
   const { result } = useAnalysisStore();
 
   const {
@@ -31,7 +32,6 @@ export default function AnalysisSection() {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [containerSize, setContainerSize] = useState({ w: 0, h: 0 });
 
-  // ⭐ Flush detections on route change
   useEffect(() => {
     clearDetections();
     clearImageClass();
@@ -128,23 +128,11 @@ export default function AnalysisSection() {
       </div>
 
       {/* METADATA */}
-      <div className="bg-[#111827] rounded-2xl p-4">
-        <div className="flex gap-3 flex-wrap">
-          {/* Filename */}
-          {filename && (
-            <span className="bg-[#1a2333] px-4 py-2 rounded-xl text-gray-300 text-xs">
-              {filename}
-            </span>
-          )}
-
-          {/* Image Class */}
-          {imageClass && (
-            <span className="bg-[#1a2333] px-4 py-2 rounded-xl text-blue-300 text-xs">
-              {imageClass}
-            </span>
-          )}
-        </div>
-      </div>
+      <MetaBar
+        filename={filename ?? undefined}
+        imageClass={imageClass ?? undefined}
+        length={gsd ?? undefined}
+      />
     </div>
   );
 }

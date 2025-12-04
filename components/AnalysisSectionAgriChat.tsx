@@ -8,6 +8,7 @@ import { useAnalysisStore } from "@/stores/apiCallAnalysisStore";
 import { usePathname } from "next/navigation";
 import { getImageMetadata } from "@/lib/getImageMetadata/getImageMetadata";
 import { useImageMetadataStore } from "@/lib/imageMetadataStore";
+import MetaBar from "@/components/MetaBar";
 
 export default function AnalysisSectionAgriChat() {
   const pathname = usePathname();
@@ -15,7 +16,7 @@ export default function AnalysisSectionAgriChat() {
   const setImageClass = useImageMetadataStore((s) => s.setImageClass);
   const clearImageClass = useImageMetadataStore((s) => s.clearImageClass);
 
-  const { imageUrl, widthKm, heightKm, filename } = useImageStore();
+  const { imageUrl, heightKm: gsd, filename } = useImageStore();
   const { result } = useAnalysisStore();
 
   const {
@@ -141,33 +142,11 @@ export default function AnalysisSectionAgriChat() {
 
       {/* METADATA */}
       {/* METADATA */}
-      <div className="bg-[#11271b] border border-green-900/40 rounded-2xl p-4">
-        <div className="flex gap-3 flex-wrap">
-          {/* Filename */}
-          {filename && (
-            <span
-              className="
-          bg-[#1b3a28] px-4 py-2 rounded-xl 
-          text-green-200 text-xs border border-green-900/40
-        "
-            >
-              {filename}
-            </span>
-          )}
-
-          {/* Image Class */}
-          {imageClass && (
-            <span
-              className="
-          bg-[#1b3a28] px-4 py-2 rounded-xl 
-          text-green-300 text-xs border border-green-900/40
-        "
-            >
-              {imageClass}
-            </span>
-          )}
-        </div>
-      </div>
+      <MetaBar
+        filename={filename ?? undefined}
+        imageClass={imageClass ?? undefined}
+        length={gsd ?? undefined}
+      />
     </div>
   );
 }

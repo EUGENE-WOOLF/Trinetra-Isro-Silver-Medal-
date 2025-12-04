@@ -217,14 +217,29 @@ export default function ChatSectionAgriChat() {
       </div>
 
       {/* INPUT */}
-      <div className="flex items-center gap-3 mt-3">
+      {/* INPUT */}
+      {/* INPUT */}
+      <div
+        className="
+    w-full 
+    bg-[#143421] 
+    rounded-2xl 
+    flex items-center 
+    px-2 py-2
+    border border-green-900/40
+  "
+      >
         <input
           className="
-            flex-1 bg-[#142a1d] rounded-xl p-3 
-            text-green-200 border border-green-900/40 
-            outline-none text-sm
-          "
-          placeholder="Ask about crops, soil, vegetation..."
+      flex-1 
+      bg-[#143421] 
+      text-green-100 
+      placeholder-green-300/40 
+      px-4 py-2
+      rounded-xl
+      focus:outline-none
+    "
+          placeholder="Make a query"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && sendMessage()}
@@ -233,12 +248,31 @@ export default function ChatSectionAgriChat() {
         <button
           onClick={sendMessage}
           className="
-            bg-[#1b3a28] rounded-xl w-10 h-10 flex items-center 
-            justify-center hover:bg-[#22412f] transition 
-            border border-green-900/40 text-green-200
-          "
+      bg-green-600
+      hover:bg-green-700
+      p-3 
+      rounded-xl
+      transition
+      flex items-center justify-center
+      border border-green-900/60
+      mr-1
+      shadow-md shadow-green-900/30
+    "
         >
-          ▶
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            className="h-4 w-4"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="white"
+            strokeWidth="2"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M5 12h14M12 5l7 7-7 7"
+            />
+          </svg>
         </button>
       </div>
     </div>
