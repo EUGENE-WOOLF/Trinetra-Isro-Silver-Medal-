@@ -9,6 +9,7 @@ import { usePathname } from "next/navigation";
 import { getImageMetadata } from "@/lib/getImageMetadata/getImageMetadata";
 import { useImageMetadataStore } from "@/lib/imageMetadataStore";
 import MetaBar from "@/components/MetaBar";
+import GradientText from "@/components/GradientText";
 
 export default function AnalysisSection() {
   const imageClass = useImageMetadataStore((s) => s.imageClass);
@@ -128,11 +129,13 @@ export default function AnalysisSection() {
       </div>
 
       {/* METADATA */}
-      <MetaBar
-        filename={filename ?? undefined}
-        imageClass={imageClass ?? undefined}
-        length={gsd ?? undefined}
-      />
+      <div className="w-full">
+        <MetaBar
+          filename={filename ?? undefined}
+          imageClass={imageClass ?? undefined}
+          length={gsd ?? undefined}
+        />
+      </div>
     </div>
   );
 }

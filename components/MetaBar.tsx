@@ -1,7 +1,8 @@
 "use client";
 
-import { FileText, Layers, Ruler, Image } from "lucide-react";
+import { FileText, Ruler, Image } from "lucide-react";
 import { usePathname } from "next/navigation";
+import GradientText from "./GradientText";
 
 export default function MetaBar({
   filename,
@@ -16,56 +17,58 @@ export default function MetaBar({
   const isAgri = pathname === "/agrichat";
 
   const bg = isAgri ? "bg-[#0e2518]" : "bg-[#000000]";
-  const chipBg = isAgri ? "bg-[#1b3a28]" : "bg-[#1a2333]";
-  const chipHover = isAgri ? "hover:bg-[#234933]" : "hover:bg-[#1f2a3d]";
-
-  const fileColor = isAgri ? "text-green-200" : "text-gray-300";
-  const classColor = isAgri ? "text-green-300" : "text-blue-300";
-  const lengthColor = isAgri ? "text-green-400" : "text-green-300";
-
-  // 🔥 Shared premium hover animation
-  const chipAnim = `
-  
-    transition-all duration-200
-    ${chipHover}
-    hover:shadow-md hover:shadow-black/20
-    hover:scale-[1.03]
-    hover:-translate-y-[1px]
-  `;
 
   return (
     <div
       className={`
-      ${bg} 
-      rounded-2xl 
-      p-5 
-      border 
-      ${
-        isAgri
-          ? "border-green-600/30 shadow-[0_0_12px_rgba(0,255,120,0.15)]"
-          : "border-white/5"
-      }
-      
-    `}
+        ${bg}
+        rounded-2xl 
+        p-5 
+        border 
+        ${
+          isAgri
+            ? "border-green-600/30 shadow-[0_0_12px_rgba(0,255,120,0.15)]"
+            : "border-white/5"
+        }
+        bg-gradient-to-br from-[#0b0f18] to-[#0a0d14]
+      `}
     >
-      {/* TITLE */}
-      <div className="text-sm font-semibold tracking-wide text-gray-300 mb-3">
-        META DATA
+      {/* TITLE — LEFT ALIGNED */}
+      <div className="mb-4 text-left">
+        <GradientText
+          colors={[
+            "#60A5FA", // blue
+            "#E879F9", // pink
+            "#A78BFA", // purple
+            "#E879F9",
+            "#60A5FA",
+          ]}
+          animationSpeed={5}
+          showBorder={false}
+          className="text-[13px] font-semibold tracking-widest"
+        >
+          META DATA
+        </GradientText>
       </div>
 
-      {/* CHIP WRAPPER */}
-      <div className="flex gap-2 flex-wrap">
+      {/* CHIP ROW */}
+      <div className="flex gap-3 flex-wrap">
         {/* FILE NAME */}
         {filename && (
           <span
             className={`
-            flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium 
-            bg-white/5 border border-white/10 text-gray-200
-            backdrop-blur-sm shadow-inner hover:bg-white/10 transition-all duration-200
-            ${chipAnim}
-          `}
+              flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-medium
+              text-blue-200
+              bg-gradient-to-br from-[#1f2a3d] to-[#111827]
+              border border-blue-400/40
+              backdrop-blur-sm shadow-inner
+
+              hover:shadow-lg hover:shadow-blue-500/25
+              hover:scale-[1.03] hover:-translate-y-[1px]
+              transition-all duration-200
+            `}
           >
-            <FileText size={14} className="text-blue-300" />
+            <FileText size={15} className="text-blue-300" />
             {filename}
           </span>
         )}
@@ -74,13 +77,18 @@ export default function MetaBar({
         {imageClass && (
           <span
             className={`
-            flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium
-            bg-white/5 border border-white/10 text-blue-300
-            backdrop-blur-sm shadow-inner hover:bg-white/10 transition-all duration-200
-            ${chipAnim}
-          `}
+              flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-medium
+              text-pink-300
+              bg-gradient-to-br from-[#2b1a33] to-[#1a0f24]
+              border border-pink-400/40
+              backdrop-blur-sm shadow-inner
+
+              hover:shadow-lg hover:shadow-pink-500/25
+              hover:scale-[1.03] hover:-translate-y-[1px]
+              transition-all duration-200
+            `}
           >
-            <Image size={14} className="text-blue-400" />
+            <Image size={15} className="text-pink-400" />
             {imageClass}
           </span>
         )}
@@ -89,13 +97,18 @@ export default function MetaBar({
         {length !== undefined && (
           <span
             className={`
-            flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium
-            bg-white/5 border border-white/10 text-emerald-300
-            backdrop-blur-sm shadow-inner hover:bg-white/10 transition-all duration-200
-            ${chipAnim}
-          `}
+              flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-medium
+              text-purple-300
+              bg-gradient-to-br from-[#1e1638] to-[#120f24]
+              border border-purple-500/40
+              backdrop-blur-sm shadow-inner
+
+              hover:shadow-lg hover:shadow-purple-600/25
+              hover:scale-[1.03] hover:-translate-y-[1px]
+              transition-all duration-200
+            `}
           >
-            <Ruler size={14} className="text-emerald-400" />
+            <Ruler size={15} className="text-purple-400" />
             {length} m/px
           </span>
         )}
