@@ -38,7 +38,7 @@ export default function ChatSection() {
   const [showBanner, setShowBanner] = useState(true);
   const [showSuggestions, setShowSuggestions] = useState(true);
 
-  // 🔥 SHOW TOAST ON PAGE LOAD
+  // 🔥 Toast on first load
   useEffect(() => {
     if (bannerShown) return;
     bannerShown = true;
@@ -82,23 +82,33 @@ export default function ChatSection() {
     });
   }, []);
 
-  // Reset on unmount
+  // Reset store on unmount
   useEffect(() => {
     return () => reset();
   }, [reset]);
+
+  // 👇 Hide suggestions instantly when typing starts
+  useEffect(() => {
+    if (input.length > 0 && showSuggestions) {
+      setShowSuggestions(false);
+    }
+  }, [input, showSuggestions]);
 
   async function sendMessage() {
     if (loading) return;
     if (!input.trim()) return;
 
     const img = useImageStore.getState();
-    if (!img.imageUrl) return; // require image
+    if (!img.imageUrl) return;
 
     const sessionId = getSessionId();
-    setShowBanner(false);
-    setShowSuggestions(false); // HIDE suggestions immediately
 
-    // USER MESSAGE → UI
+    // 🚀 Make UI instantly responsive
+    setLoading(true);
+    setShowBanner(false);
+    setShowSuggestions(false);
+
+    // USER message → UI
     const uiUser: Message = {
       id: crypto.randomUUID(),
       role: "user",
@@ -106,44 +116,43 @@ export default function ChatSection() {
     };
     addMessage(uiUser);
 
-    // MESSAGE FOR MODEL
+    const textToSend = input;
+    setInput(""); // instant clear
+
+    // MODEL PAYLOAD
     const modelUser: ChatMessageForModel = {
       role: "user",
       content: [
         { type: "image", image: img.imageUrl! },
         { type: "dimensions", height: img.heightKm!, width: img.widthKm! },
-        { type: "text", text: input },
+        { type: "text", text: textToSend },
       ],
     };
+
     addConv(modelUser);
     addHistory(modelUser);
 
-    // SAVE USER MESSAGE
-    await supabase.from("chat_history").insert({
+    // Save user message (async, non-blocking)
+    supabase.from("chat_history").insert({
       session_id: sessionId,
       role: "user",
-      content: { text: input },
+      content: { text: textToSend },
     });
 
-    // AUTO TITLE FIRST MESSAGE
+    // Auto-title first message
     const userMsgs = useHistoryStore
       .getState()
       .history.filter((m) => m.role === "user");
-    if (userMsgs.length - 1 === 0) {
+    if (userMsgs.length === 0) {
       const title =
-        input.length > 60 ? input.slice(0, 57).trimEnd() + "..." : input;
+        textToSend.length > 60
+          ? textToSend.slice(0, 57).trimEnd() + "..."
+          : textToSend;
 
-      await supabase
-        .from("chat_sessions")
-        .update({ title })
-        .eq("id", sessionId);
+      supabase.from("chat_sessions").update({ title }).eq("id", sessionId);
     }
 
-    // CLEAR INPUT + loading
-    setInput("");
-    setLoading(true);
-
-    // TEMP ASSISTANT BUBBLE
+    // TEMP assistant bubble
     const assistantId = crypto.randomUUID();
     addMessage({
       id: assistantId,
@@ -152,23 +161,22 @@ export default function ChatSection() {
       graph: null,
     });
 
-    // RUN MODEL
+    // 🔥 Run model
     const payload = { conversation: useHistoryStore.getState().history };
     prettyLog("🔥 PAYLOAD", payload);
 
     await runAnalysis(payload);
-
     const result = useAnalysisStore.getState().result;
 
-    // UPDATE MESSAGE
+    // Update assistant message
     updateMessage(assistantId, {
       text: result?.answer ?? "No answer received.",
       graph: result?.graph ?? null,
     });
 
-    // SAVE ASSISTANT MESSAGE
+    // Save assistant output
     if (result?.answer) {
-      await supabase.from("chat_history").insert({
+      supabase.from("chat_history").insert({
         session_id: sessionId,
         role: "assistant",
         content: { text: result.answer },
@@ -203,10 +211,8 @@ export default function ChatSection() {
               key={prompt}
               onClick={async () => {
                 if (loading) return;
-
                 setShowSuggestions(false);
                 setInput(prompt);
-
                 await new Promise((r) => setTimeout(r, 0));
                 sendMessage();
               }}
@@ -277,12 +283,7 @@ export default function ChatSection() {
           "
           placeholder="Make a query"
           value={input}
-          onChange={(e) => {
-            setInput(e.target.value);
-
-            // 👇 Hide suggestions when user types
-            if (showSuggestions) setShowSuggestions(false);
-          }}
+          onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
             if (loading) return;
             if (e.key === "Enter") sendMessage();
