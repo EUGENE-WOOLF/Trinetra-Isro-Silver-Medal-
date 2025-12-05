@@ -22,11 +22,12 @@ export default function MetaBar({
     icon: "text-gray-400",
   };
 
+  // border
+  // border-[#222426] bg-[#0e0f11]
   return (
     <div
       className="
-        rounded-2xl p-5 border
-        border-[#222426] bg-[#0e0f11]
+        rounded-2xl p-3 border-[#222426] bg-[#0e0f11]
       "
     >
       {/* HEADER */}

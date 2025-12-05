@@ -3,7 +3,14 @@
 import * as React from "react";
 import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
-import { Menu, Sprout, MessageSquare, ImageOff, Earth } from "lucide-react";
+import {
+  Menu,
+  Sprout,
+  MessageSquare,
+  ImageOff,
+  Earth,
+  Images,
+} from "lucide-react";
 import Button from "@mui/material/Button";
 import Avatar from "@mui/material/Avatar";
 import { useUIStore } from "@/stores/uiStore";
@@ -137,7 +144,7 @@ export default function MenuAppBar() {
               "&:hover": { background: "#1e293b" },
             }}
           >
-            <ImageOff size={16} />
+            <Images size={16} />
             {isTgCompare ? "Normal Chat" : "Geo Compare"}
           </Button>
         </Link>
