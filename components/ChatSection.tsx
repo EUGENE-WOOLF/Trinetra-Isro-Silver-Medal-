@@ -281,7 +281,7 @@ export default function ChatSection() {
             rounded-xl
             focus:outline-none
           "
-          placeholder="Make a query"
+          placeholder="How can I help you, today?"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
