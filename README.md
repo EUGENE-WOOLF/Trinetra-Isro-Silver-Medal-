@@ -31,15 +31,17 @@ https://github.com/team54techmeet14/m3-isro-geospatial
 - **Tailwind CSS** for styling
 - **shadcn/ui** components
 - **Server-side rendering** with Supabase SSR
+- **Maptiler** for providing the user with a searchable map
 
 ## 🚀 Quick Start
 
 ### Prerequisites
 
 - Node.js 18+
-- Supabase account
-- Groq API key
-- PostgreSQL database
+- MapTiler api key
+- Supabase anon key
+- Supabase project link
+- Supabase bucket key
 
 ### 1. Clone the Repository
 
