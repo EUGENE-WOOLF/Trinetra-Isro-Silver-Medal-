@@ -8,7 +8,6 @@ import { supabase } from "@/lib/supabaseClient";
 import { getSessionId } from "@/lib/sessionId";
 
 import { prettyLog } from "@/lib/devLogger";
-import { runAnalysis } from "@/lib/apiRunAnalysis";
 import { runAnalysis as runAnalysisAgri } from "@/lib/apiRunAnalysisAgriChat";
 
 import { useChatStore } from "@/stores/chatStore";
@@ -20,10 +19,10 @@ import { useDetectionStore } from "@/stores/useDetectionStore";
 
 import TypingLoader from "./TypingLoader";
 import GraphMessage from "./GraphMessage";
+import { MessagesSquare } from "lucide-react";
 
 import type { Message } from "@/stores/chatStore";
 import type { ChatMessageForModel } from "@/types/grounding/conversation";
-import { MessagesSquare } from "lucide-react";
 
 export default function ChatSectionAgriChat() {
   const { messages, addMessage, updateMessage, setLoading, reset } =
@@ -49,14 +48,9 @@ export default function ChatSectionAgriChat() {
 
     const sessionId = getSessionId();
 
-    /******************************
-     * Clear detections before new request
-     ******************************/
     clearDetections();
 
-    /******************************
-     * 1. UI — Add user message
-     ******************************/
+    // 1. UI
     const uiUser: Message = {
       id: crypto.randomUUID(),
       role: "user",
@@ -64,37 +58,26 @@ export default function ChatSectionAgriChat() {
     };
     addMessage(uiUser);
 
-    /******************************
-     * 2. MODEL — format
-     ******************************/
+    // 2. MODEL
     const modelUser: ChatMessageForModel = {
       role: "user",
       content: [
         { type: "image", image: img.imageUrl! },
-        {
-          type: "dimensions",
-          height: img.heightKm!,
-          width: img.widthKm!,
-        },
+        { type: "dimensions", height: img.heightKm!, width: img.widthKm! },
         { type: "text", text: input },
       ],
     };
-
     addConv(modelUser);
     addHistory(modelUser);
 
-    /******************************
-     * 3. DB — store user message
-     ******************************/
+    // 3. DB Store
     await supabase.from("chat_history").insert({
       session_id: sessionId,
       role: "user",
       content: { text: input },
     });
 
-    /******************************
-     * 4. Auto-title first chat
-     ******************************/
+    // 4. Auto-title first message
     const userMsgs = useHistoryStore
       .getState()
       .history.filter((m) => m.role === "user");
@@ -109,14 +92,11 @@ export default function ChatSectionAgriChat() {
         .eq("id", sessionId);
     }
 
-    /******************************
-     * 5. UI — assistant placeholder
-     ******************************/
+    // 5. Start Loading
     setInput("");
     setLoading(true);
 
     const assistantId = crypto.randomUUID();
-
     addMessage({
       id: assistantId,
       role: "assistant",
@@ -124,38 +104,28 @@ export default function ChatSectionAgriChat() {
       graph: null,
     });
 
-    /******************************
-     * 6. Payload for AI
-     ******************************/
+    // 6. Run Agri Model
     const payload = {
       conversation: useHistoryStore.getState().history,
     };
+
     prettyLog("🌾 AGRI PAYLOAD", payload);
 
-    /******************************
-     * 7. Run model inference
-     ******************************/
     await runAnalysisAgri(payload);
     const result = useAnalysisStore.getState().result;
 
-    /******************************
-     * 8. UI — update assistant
-     ******************************/
+    // 7. Update UI
     updateMessage(assistantId, {
-      text: result?.answer ?? "No answer recieved.",
+      text: result?.answer ?? "No answer received.",
       graph: result?.graph ?? null,
     });
 
-    /******************************
-     * 9. Merge grounding detections  🌱
-     ******************************/
+    // 8. Add Detections
     if (result?.groundingData) {
       mergeDetections(result.groundingData);
     }
 
-    /******************************
-     * 10. DB — save assistant message
-     ******************************/
+    // 9. Save assistant msg
     if (result?.answer) {
       await supabase.from("chat_history").insert({
         session_id: sessionId,
@@ -175,16 +145,29 @@ export default function ChatSectionAgriChat() {
   return (
     <div
       className="
-      flex-1 bg-[#0e2518] rounded-2xl p-6 flex flex-col gap-4 
-      overflow-hidden border border-green-900/40 shadow-lg
-      "
+      flex-1 bg-[#111417] rounded-2xl p-6 flex flex-col gap-4 
+      overflow-hidden border border-[#1f1f1f]
+    "
     >
-      <div className="text-gray-200 text-lg font-medium flex items-center gap-2">
-        <MessagesSquare className="w-5 h-5" />
-        AgriChat
+      {/* HEADER */}
+      <div className="flex flex-col mb-1">
+        <div className="flex items-center gap-2">
+          <MessagesSquare className="w-5 h-5 text-green-500" />
+          <span className="text-gray-200 text-lg font-semibold tracking-wide">
+            AgriChat{" "}
+            <span className="text-green-400 font-normal">
+              (agriculture-tuned)
+            </span>
+          </span>
+        </div>
+
+        <p className="text-[12px] text-gray-400 mt-1 leading-relaxed">
+          Ask about crop analysis, soil health, and weather-driven impacts —
+          responses are tailored for agriculture.
+        </p>
       </div>
 
-      {/* MESSAGES */}
+      {/* CHAT MESSAGES */}
       <div className="flex-1 overflow-y-auto space-y-4 pr-2 mt-2">
         <AnimatePresence>
           {messages.map((msg) => (
@@ -194,11 +177,11 @@ export default function ChatSectionAgriChat() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.15 }}
               className={`
-                p-4 rounded-xl border
+                p-4 rounded-xl border max-w-[75%]
                 ${
                   msg.role === "user"
-                    ? "bg-[#1b3a28] text-green-100 ml-auto max-w-[75%] border-green-800/40"
-                    : "bg-[#162f22] text-green-200 mr-auto max-w-[75%] border-green-900/40"
+                    ? "bg-[#1f2a3d] border-[#2a3550] text-gray-100 ml-auto"
+                    : "bg-[#171b22] border-[#2a2e33] text-gray-200 mr-auto"
                 }
               `}
             >
@@ -216,48 +199,45 @@ export default function ChatSectionAgriChat() {
         </AnimatePresence>
       </div>
 
-      {/* INPUT */}
-      {/* INPUT */}
-      {/* INPUT */}
+      {/* INPUT BAR */}
       <div
         className="
-    w-full 
-    bg-[#143421] 
-    rounded-2xl 
-    flex items-center 
-    px-2 py-2
-    border border-green-900/40
-  "
+        w-full 
+        bg-[#1f2937] 
+        rounded-2xl 
+        flex items-center 
+        px-2 py-2
+        border border-black/30
+      "
       >
         <input
           className="
-      flex-1 
-      bg-[#143421] 
-      text-green-100 
-      placeholder-green-300/40 
-      px-4 py-2
-      rounded-xl
-      focus:outline-none
-    "
+          flex-1 
+          bg-[#1f2937] 
+          text-gray-200 
+          placeholder-gray-400 
+          px-4 py-2
+          rounded-xl
+          focus:outline-none
+        "
           placeholder="Make a query"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && sendMessage()}
         />
 
+        {/* KEEP ARROW GREEN */}
         <button
           onClick={sendMessage}
           className="
-      bg-green-600
-      hover:bg-green-700
-      p-3 
-      rounded-xl
-      transition
-      flex items-center justify-center
-      border border-green-900/60
-      mr-1
-      shadow-md shadow-green-900/30
-    "
+          bg-green-600
+          hover:bg-green-700
+          p-3 
+          rounded-xl
+          transition
+          flex items-center justify-center
+          mr-1
+        "
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"

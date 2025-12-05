@@ -9,14 +9,16 @@ import { usePathname } from "next/navigation";
 import { getImageMetadata } from "@/lib/getImageMetadata/getImageMetadata";
 import { useImageMetadataStore } from "@/lib/imageMetadataStore";
 import MetaBar from "@/components/MetaBar";
+import GradientText from "@/components/GradientText";
 
-export default function AnalysisSectionAgriChat() {
-  const pathname = usePathname();
+export default function AnalysisSection() {
   const imageClass = useImageMetadataStore((s) => s.imageClass);
   const setImageClass = useImageMetadataStore((s) => s.setImageClass);
   const clearImageClass = useImageMetadataStore((s) => s.clearImageClass);
 
-  const { imageUrl, heightKm: gsd, filename } = useImageStore();
+  const pathname = usePathname();
+
+  const { imageUrl, filename, heightKm: gsd } = useImageStore();
   const { result } = useAnalysisStore();
 
   const {
@@ -31,13 +33,11 @@ export default function AnalysisSectionAgriChat() {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [containerSize, setContainerSize] = useState({ w: 0, h: 0 });
 
-  // ⭐ Flush when leaving agrichat or entering it
   useEffect(() => {
     clearDetections();
     clearImageClass();
   }, [pathname, clearDetections, clearImageClass]);
 
-  // Merge detections from model
   useEffect(() => {
     if (!result?.groundingData) return;
     mergeDetections(result.groundingData);
@@ -57,7 +57,6 @@ export default function AnalysisSectionAgriChat() {
     load();
   }, [imageUrl, setImageClass]);
 
-  // Measure panel
   useEffect(() => {
     if (!containerRef.current) return;
     const update = () => {
@@ -71,31 +70,25 @@ export default function AnalysisSectionAgriChat() {
   }, []);
 
   return (
-    <div
-      className="
-      flex-[1.4] bg-[#0e2518] rounded-2xl p-6 
-      flex flex-col gap-4 overflow-hidden 
-      border border-green-900/40 shadow-lg
-    "
-    >
+    <div className="flex-[1.4] bg-[#000000] rounded-2xl p-6 flex flex-col gap-4 overflow-hidden">
       {/* CATEGORY CHIPS */}
       {categories.length > 0 && (
         <div
           className="
-            flex gap-3 mb-2 overflow-x-auto whitespace-nowrap pr-2
-            scrollbar-thin scrollbar-thumb-green-700
-        "
+              flex gap-3 mb-2 overflow-x-auto flex-nowrap
+              scrollbar-thin scrollbar-thumb-gray-700
+              whitespace-nowrap pr-2
+            "
         >
           <button
             onClick={() => setCategory(null)}
-            className={`
-              px-4 py-2 rounded-xl text-sm 
-              ${
-                currentCategory === null
-                  ? "bg-green-700 text-white"
-                  : "bg-[#1b3a28] text-green-200 border border-green-900/40"
-              }
-            `}
+            className={`px-4 py-2 rounded-xl text-sm shrink-0 transition 
+                ${
+                  currentCategory === null
+                    ? "bg-blue-600 text-white"
+                    : "bg-[#1a2333] text-gray-300"
+                }
+              `}
           >
             None
           </button>
@@ -105,13 +98,13 @@ export default function AnalysisSectionAgriChat() {
               key={cat}
               onClick={() => setCategory(cat)}
               className={`
-                px-4 py-2 rounded-xl text-sm transition
-                ${
-                  currentCategory === cat
-                    ? "bg-green-700 text-white"
-                    : "bg-[#1b3a28] text-green-200 border border-green-900/40"
-                }
-              `}
+                  px-4 py-2 rounded-xl text-sm shrink-0 transition
+                  ${
+                    currentCategory === cat
+                      ? "bg-blue-600 text-white"
+                      : "bg-[#1a2333] text-gray-300"
+                  }
+                `}
             >
               {cat} ({data[cat].length})
             </button>
@@ -122,14 +115,9 @@ export default function AnalysisSectionAgriChat() {
       {/* IMAGE PANEL */}
       <div
         ref={containerRef}
-        className="
-          flex-1 rounded-2xl border border-green-900/40 
-          bg-[#11271b] overflow-hidden flex items-center justify-center
-        "
+        className="flex-1 rounded-2xl bg-[#000000] overflow-hidden flex items-center justify-center"
       >
-        {!imageUrl && (
-          <div className="text-green-300/60">No image uploaded</div>
-        )}
+        {!imageUrl && <div className="text-gray-500">No image uploaded</div>}
 
         {imageUrl && containerSize.w > 0 && (
           <GroundedImage
@@ -141,12 +129,13 @@ export default function AnalysisSectionAgriChat() {
       </div>
 
       {/* METADATA */}
-      {/* METADATA */}
-      <MetaBar
-        filename={filename ?? undefined}
-        imageClass={imageClass ?? undefined}
-        length={gsd ?? undefined}
-      />
+      <div className="w-full">
+        <MetaBar
+          filename={filename ?? undefined}
+          imageClass={imageClass ?? undefined}
+          length={gsd ?? undefined}
+        />
+      </div>
     </div>
   );
 }

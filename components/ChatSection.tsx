@@ -2,7 +2,7 @@
 
 import ReactMarkdown from "react-markdown";
 import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 
 import { supabase } from "@/lib/supabaseClient";
 import { getSessionId } from "@/lib/sessionId";
@@ -15,11 +15,11 @@ import { useConversationStore } from "@/stores/conversationStore";
 import { useHistoryStore } from "@/stores/forHistory/history";
 import { useImageStore } from "@/stores/imageStore";
 import { useAnalysisStore } from "@/stores/apiCallAnalysisStore";
-import { toast } from "sonner";
 
 import TypingLoader from "./TypingLoader";
 import GraphMessage from "./GraphMessage";
 
+import { toast } from "sonner";
 import type { Message } from "@/stores/chatStore";
 import type { ChatMessageForModel } from "@/types/grounding/conversation";
 
@@ -29,7 +29,7 @@ export default function ChatSection() {
   const { messages, addMessage, updateMessage, setLoading, reset } =
     useChatStore();
 
-  const loading = useChatStore((s) => s.loading); // ⬅️ important
+  const loading = useChatStore((s) => s.loading);
 
   const addConv = useConversationStore((s) => s.addMessage);
   const addHistory = useHistoryStore((s) => s.addToHistory);
@@ -40,42 +40,40 @@ export default function ChatSection() {
 
   // 🔥 SHOW TOAST ON PAGE LOAD
   useEffect(() => {
-    if (bannerShown) return; // ⬅️ prevents showing again
-    bannerShown = true; // ⬅️ mark as shown
+    if (bannerShown) return;
+    bannerShown = true;
 
     requestAnimationFrame(() => {
       toast.custom((t) => (
         <div
           className="
-      flex items-center gap-4
-      rounded-xl border border-white/10 
-      bg-[#111418]/95 backdrop-blur-sm
-      px-5 py-4
-      shadow-[0_0_25px_-5px_rgba(0,0,0,0.6)]
-      text-gray-200 text-sm
-      max-w-[360px]
-      animate-in fade-in slide-in-from-top-4
-    "
+            flex items-center gap-4
+            rounded-xl border border-white/10 
+            bg-[#111418]/95 backdrop-blur-sm
+            px-5 py-4
+            shadow-[0_0_25px_-5px_rgba(0,0,0,0.6)]
+            text-gray-200 text-sm
+            max-w-[360px]
+            animate-in fade-in slide-in-from-top-4
+          "
         >
-          {/* Text */}
           <p className="text-gray-300 leading-relaxed">
             Want crop-focused satellite analysis?{" "}
             <span className="text-blue-400 font-medium">Try AgriChat.</span>
           </p>
 
-          {/* Button */}
           <button
             onClick={() => toast.dismiss(t)}
             className="
-        shrink-0
-        px-3 py-1.5 
-        rounded-lg 
-        bg-[#1e2533] 
-        text-gray-200 text-xs font-medium
-        border border-white/10
-        hover:bg-[#273040] hover:border-white/20
-        transition-all duration-150
-      "
+              shrink-0
+              px-3 py-1.5 
+              rounded-lg 
+              bg-[#1e2533] 
+              text-gray-200 text-xs font-medium
+              border border-white/10
+              hover:bg-[#273040] hover:border-white/20
+              transition-all duration-150
+            "
           >
             OK
           </button>
@@ -84,19 +82,21 @@ export default function ChatSection() {
     });
   }, []);
 
+  // Reset on unmount
   useEffect(() => {
     return () => reset();
   }, [reset]);
 
   async function sendMessage() {
-    if (loading) return; // ⬅️ prevents double send
+    if (loading) return;
     if (!input.trim()) return;
 
     const img = useImageStore.getState();
-    if (!img.imageUrl) return;
+    if (!img.imageUrl) return; // require image
 
     const sessionId = getSessionId();
     setShowBanner(false);
+    setShowSuggestions(false); // HIDE suggestions immediately
 
     // USER MESSAGE → UI
     const uiUser: Message = {
@@ -106,7 +106,7 @@ export default function ChatSection() {
     };
     addMessage(uiUser);
 
-    // MODEL PAYLOAD
+    // MESSAGE FOR MODEL
     const modelUser: ChatMessageForModel = {
       role: "user",
       content: [
@@ -129,9 +129,7 @@ export default function ChatSection() {
     const userMsgs = useHistoryStore
       .getState()
       .history.filter((m) => m.role === "user");
-
-    const beforeCount = userMsgs.length - 1;
-    if (beforeCount === 0) {
+    if (userMsgs.length - 1 === 0) {
       const title =
         input.length > 60 ? input.slice(0, 57).trimEnd() + "..." : input;
 
@@ -141,7 +139,7 @@ export default function ChatSection() {
         .eq("id", sessionId);
     }
 
-    // CLEAN INPUT + set loading
+    // CLEAR INPUT + loading
     setInput("");
     setLoading(true);
 
@@ -154,23 +152,21 @@ export default function ChatSection() {
       graph: null,
     });
 
-    const payload = {
-      conversation: useHistoryStore.getState().history,
-    };
-
+    // RUN MODEL
+    const payload = { conversation: useHistoryStore.getState().history };
     prettyLog("🔥 PAYLOAD", payload);
 
-    // RUN MODEL
     await runAnalysis(payload);
+
     const result = useAnalysisStore.getState().result;
 
-    // UI UPDATE
+    // UPDATE MESSAGE
     updateMessage(assistantId, {
       text: result?.answer ?? "No answer received.",
       graph: result?.graph ?? null,
     });
 
-    // SAVE
+    // SAVE ASSISTANT MESSAGE
     if (result?.answer) {
       await supabase.from("chat_history").insert({
         session_id: sessionId,
@@ -195,43 +191,6 @@ export default function ChatSection() {
         Chat
       </div>
 
-      {/* Banner */}
-      {/* <AnimatePresence>
-        {showBanner && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.25 }}
-            className="
-        rounded-xl border border-white/5 
-        bg-[#15181e]/80 backdrop-blur-sm
-        px-5 py-4 
-        flex items-center justify-between
-        shadow-[0_0_20px_-5px_rgba(0,0,0,0.6)]
-      "
-          >
-            <p className="text-gray-200 text-sm tracking-wide">
-              Want crop-focused satellite analysis?{" "}
-              <span className="text-blue-400 font-medium">Try AgriChat.</span>
-            </p>
-
-            <button
-              onClick={() => setShowBanner(false)}
-              className="
-          px-4 py-1.5 rounded-lg 
-          bg-[#1e2533] text-gray-200 text-sm
-          border border-white/10
-          hover:bg-[#273040] hover:border-white/20
-          transition-all duration-150
-        "
-            >
-              Ok
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence> */}
-
       {/* Suggested Prompts */}
       {showSuggestions && (
         <div className="flex flex-wrap gap-2 mt-1 mb-1">
@@ -239,33 +198,26 @@ export default function ChatSection() {
             "What is the vegetation density?",
             "Tell me the percentage of land.",
             "What is the image about?",
-            // "Analyze the biggest structure.",
           ].map((prompt) => (
             <button
               key={prompt}
               onClick={async () => {
                 if (loading) return;
 
-                // Hide suggestions instantly
                 setShowSuggestions(false);
-
-                // Set input text
                 setInput(prompt);
 
-                // Wait one tick so React commits the input update
-                await new Promise((resolve) => setTimeout(resolve, 0));
-
-                // 🚀 Send immediately
+                await new Promise((r) => setTimeout(r, 0));
                 sendMessage();
               }}
               className="
-          text-xs text-gray-300 
-          bg-[#1a1f27] 
-          border border-white/10
-          px-3 py-1.5 rounded-lg 
-          hover:bg-[#232a36] hover:border-white/20
-          transition
-        "
+                text-xs text-gray-300 
+                bg-[#1a1f27] 
+                border border-white/10
+                px-3 py-1.5 rounded-lg 
+                hover:bg-[#232a36] hover:border-white/20
+                transition
+              "
             >
               {prompt}
             </button>
@@ -273,7 +225,7 @@ export default function ChatSection() {
         </div>
       )}
 
-      {/* Messages */}
+      {/* CHAT MESSAGES */}
       <div className="flex-1 overflow-y-auto pr-1 space-y-4 mt-2">
         {messages.map((msg) => (
           <motion.div
@@ -325,16 +277,21 @@ export default function ChatSection() {
           "
           placeholder="Make a query"
           value={input}
-          onChange={(e) => setInput(e.target.value)}
+          onChange={(e) => {
+            setInput(e.target.value);
+
+            // 👇 Hide suggestions when user types
+            if (showSuggestions) setShowSuggestions(false);
+          }}
           onKeyDown={(e) => {
-            if (loading) return; // ⬅️ disable enter
+            if (loading) return;
             if (e.key === "Enter") sendMessage();
           }}
         />
 
         <button
           onClick={sendMessage}
-          disabled={loading} // ⬅️ button disabled
+          disabled={loading}
           className={`
             p-3 rounded-xl transition flex items-center justify-center mr-1
             border border-black/20

@@ -15,8 +15,8 @@ export default function AgriChatLayout({
         height: "100vh",
         display: "flex",
         flexDirection: "column",
-        background: "linear-gradient(135deg, #0b1e13, #0f2917 60%, #132d18)",
-        color: "#e7fbe8",
+        background: "#000000", // normal dark
+        color: "white",
       }}
     >
       {/* Top Navbar */}
