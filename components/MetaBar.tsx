@@ -2,7 +2,6 @@
 
 import { FileText, Ruler, Image } from "lucide-react";
 import { usePathname } from "next/navigation";
-import GradientText from "./GradientText";
 
 export default function MetaBar({
   filename,
@@ -16,101 +15,118 @@ export default function MetaBar({
   const pathname = usePathname();
   const isAgri = pathname === "/agrichat";
 
-  const bg = isAgri ? "bg-[#0e2518]" : "bg-[#000000]";
+  // CHIP WIDTH — smaller so they fit in one line
+  const CHIP_WIDTH = "w-[180px]";
+
+  // AGRICHAT COLORS
+  const agriFile = {
+    bg: "bg-[#122a1c]",
+    border: "border-green-400/20",
+    text: "text-green-200",
+    icon: "text-green-300",
+  };
+
+  const agriClass = {
+    bg: "bg-[#1f3312]",
+    border: "border-lime-400/20",
+    text: "text-lime-200",
+    icon: "text-lime-300",
+  };
+
+  const agriLength = {
+    bg: "bg-[#3b2d12]",
+    border: "border-yellow-400/20",
+    text: "text-yellow-200",
+    icon: "text-yellow-300",
+  };
+
+  // DARK MODE chips
+  const normalChip = {
+    bg: "bg-[#1f2227]",
+    border: "border-[#3a3d42]",
+    text: "text-gray-300",
+    icon: "text-gray-400",
+  };
 
   return (
     <div
       className={`
-        ${bg}
-        rounded-2xl 
-        p-5 
-        border 
+        rounded-2xl p-5 border
         ${
           isAgri
-            ? "border-green-600/30 shadow-[0_0_12px_rgba(0,255,120,0.15)]"
-            : "border-white/5"
+            ? "border-green-500/20 bg-[#0d1e14]"
+            : "border-[#222426] bg-[#0e0f11]"
         }
-        bg-gradient-to-br from-[#0b0f18] to-[#0a0d14]
       `}
     >
-      {/* TITLE — LEFT ALIGNED */}
-      <div className="mb-4 text-left">
-        <GradientText
-          colors={[
-            "#60A5FA", // blue
-            "#E879F9", // pink
-            "#A78BFA", // purple
-            "#E879F9",
-            "#60A5FA",
-          ]}
-          animationSpeed={5}
-          showBorder={false}
-          className="text-[13px] font-semibold tracking-widest"
-        >
-          META DATA
-        </GradientText>
+      {/* HEADER */}
+      <div className="mb-3 text-left text-[10px] uppercase tracking-widest text-gray-500">
+        Metadata
       </div>
 
-      {/* CHIP ROW */}
-      <div className="flex gap-3 flex-wrap">
+      {/* SINGLE LINE — NO WRAP */}
+      <div className="flex gap-2 flex-nowrap overflow-hidden">
         {/* FILE NAME */}
         {filename && (
-          <span
+          <div
             className={`
-              flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-medium
-              text-blue-200
-              bg-gradient-to-br from-[#1f2a3d] to-[#111827]
-              border border-blue-400/40
-              backdrop-blur-sm shadow-inner
-
-              hover:shadow-lg hover:shadow-blue-500/25
-              hover:scale-[1.03] hover:-translate-y-[1px]
-              transition-all duration-200
+              flex items-center gap-1.5 px-2.5 py-1 rounded-xl border truncate ${CHIP_WIDTH}
+              text-[10px] font-medium
+              ${
+                isAgri
+                  ? `${agriFile.bg} ${agriFile.border} ${agriFile.text}`
+                  : `${normalChip.bg} ${normalChip.border} ${normalChip.text}`
+              }
             `}
           >
-            <FileText size={15} className="text-blue-300" />
-            {filename}
-          </span>
+            <FileText
+              size={20}
+              className={isAgri ? agriFile.icon : normalChip.icon}
+            />
+            <span className="truncate">{filename}</span>
+          </div>
         )}
 
         {/* IMAGE CLASS */}
         {imageClass && (
-          <span
+          <div
             className={`
-              flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-medium
-              text-pink-300
-              bg-gradient-to-br from-[#2b1a33] to-[#1a0f24]
-              border border-pink-400/40
-              backdrop-blur-sm shadow-inner
-
-              hover:shadow-lg hover:shadow-pink-500/25
-              hover:scale-[1.03] hover:-translate-y-[1px]
-              transition-all duration-200
+              flex items-center gap-1.5 px-2.5 py-1 rounded-xl border truncate ${CHIP_WIDTH}
+              text-[10px] font-medium
+              ${
+                isAgri
+                  ? `${agriClass.bg} ${agriClass.border} ${agriClass.text}`
+                  : `${normalChip.bg} ${normalChip.border} ${normalChip.text}`
+              }
             `}
           >
-            <Image size={15} className="text-pink-400" />
-            {imageClass}
-          </span>
+            <Image
+              size={11}
+              className={isAgri ? agriClass.icon : normalChip.icon}
+            />
+            <span className="truncate">{imageClass}</span>
+          </div>
         )}
 
         {/* LENGTH */}
         {length !== undefined && (
-          <span
+          <div
             className={`
-              flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-medium
-              text-purple-300
-              bg-gradient-to-br from-[#1e1638] to-[#120f24]
-              border border-purple-500/40
-              backdrop-blur-sm shadow-inner
-
-              hover:shadow-lg hover:shadow-purple-600/25
-              hover:scale-[1.03] hover:-translate-y-[1px]
-              transition-all duration-200
+              flex items-center gap-1.5 px-2.5 py-1 rounded-xl border truncate ${CHIP_WIDTH}
+              text-[10px] font-medium
+              ${
+                isAgri
+                  ? `${agriLength.bg} ${agriLength.border} ${agriLength.text}`
+                  : `${normalChip.bg} ${normalChip.border} ${normalChip.text}`
+              }
             `}
           >
-            <Ruler size={15} className="text-purple-400" />
-            {length} m/px
-          </span>
+            <Ruler
+              size={11}
+              className={isAgri ? agriLength.icon : normalChip.icon}
+            />
+            <span className="truncate">{length} m/px</span>
+          </div>
         )}
       </div>
     </div>
