@@ -15,7 +15,7 @@ export async function runAnalysis(payload: {
   console.log(JSON.stringify(payload));
 
   try {
-    const res = await fetch("/api/test/analysisApi", {
+    const res = await fetch("/api/analysisApi", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
