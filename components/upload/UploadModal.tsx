@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import UploadDropzone from "./UploadDropzone";
 import UploadFilePreview from "./UploadFilePreview";
+import { useAnalysisStore } from "@/stores/apiCallAnalysisStore";
 
 import {
   uploadFile,
@@ -71,6 +72,9 @@ export default function UploadModal({
   // -----------------------------
   async function handleNext() {
     if (!file || !isValidInput()) return;
+
+    useAnalysisStore.getState().reset();
+    useDetectionStore.getState().clearDetections();
 
     setUploadError(null);
     setUploading(true);
