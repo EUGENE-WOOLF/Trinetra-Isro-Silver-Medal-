@@ -73,10 +73,23 @@ export default function AnalysisSection() {
     return () => window.removeEventListener("resize", update);
   }, []);
 
+  // ------------------------------------------------------------
+  // AUTO-SELECT newest category when categories array updates
+  // ------------------------------------------------------------
+  useEffect(() => {
+    if (!categories || categories.length === 0) return;
+
+    const newest = categories[categories.length - 1];
+
+    if (currentCategory !== newest) {
+      setCategory(newest);
+    }
+  }, [categories]); // <- runs every time categories updates
+
   return (
     <div className="flex-[1.4] bg-[#000000] rounded-2xl p-2 flex flex-col gap-2 overflow-hidden">
       {/* SECTION TITLE */}
-      <div className="text-[12px] uppercase    tracking-widest text-gray-500">
+      <div className="text-[12px] uppercase tracking-widest text-gray-500">
         Grounding
       </div>
 
@@ -85,7 +98,6 @@ export default function AnalysisSection() {
         className="
           flex items-center gap-4 overflow-x-auto flex-nowrap px-1 
           scrollbar-thin scrollbar-thumb-[#1e293b] scrollbar-track-transparent
-
         "
       >
         {/* Default Image Tab */}

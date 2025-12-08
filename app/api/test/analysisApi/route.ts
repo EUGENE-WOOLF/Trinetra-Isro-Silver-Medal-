@@ -9,7 +9,7 @@ export async function POST(req: Request) {
 
     const mockGroundingData = [
       {
-        test2: [
+        test3: [
           {
             id: "rock_01",
             category: "rock",
