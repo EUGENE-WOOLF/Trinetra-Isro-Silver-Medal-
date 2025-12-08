@@ -236,6 +236,7 @@ export default function ChatSection() {
             "Describe the image in detail?",
             "What kind of location is this?",
             "What is major attraction in the image?",
+            "What kind of terrain is shown in the image?",
           ].map((prompt) => (
             <button
               key={prompt}

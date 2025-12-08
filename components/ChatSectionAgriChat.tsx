@@ -213,6 +213,7 @@ export default function ChatSectionAgriChat() {
             "How much land is vegetated in this image?",
             "Describe the image?",
             "How much land is submerged in water?",
+            "What kind of terrain is shown in the image?",
           ].map((prompt) => (
             <button
               key={prompt}
