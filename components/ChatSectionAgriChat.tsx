@@ -211,7 +211,7 @@ export default function ChatSectionAgriChat() {
         <div className="flex flex-wrap gap-2 mt-1 mb-1">
           {[
             "How much land is vegetated in this image?",
-            "Describe the image?",
+            "Describe the image in detail?",
             "How much land is submerged in water?",
             "What kind of terrain is shown in the image?",
           ].map((prompt) => (

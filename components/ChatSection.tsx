@@ -234,9 +234,9 @@ export default function ChatSection() {
         <div className="flex flex-wrap gap-2 mt-1 mb-1">
           {[
             "Describe the image in detail?",
-            "What kind of location is this?",
-            "What is major attraction in the image?",
             "What kind of terrain is shown in the image?",
+            "What is major attraction in the image?",
+            "What kind of location is this?",
           ].map((prompt) => (
             <button
               key={prompt}
