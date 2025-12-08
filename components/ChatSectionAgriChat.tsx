@@ -28,6 +28,7 @@ export default function ChatSectionAgriChat() {
   const { messages, addMessage, updateMessage, setLoading, reset } =
     useChatStore();
 
+  const loading = useChatStore((s) => s.loading);
   const addConv = useConversationStore((s) => s.addMessage);
   const addHistory = useHistoryStore((s) => s.addToHistory);
 
@@ -35,6 +36,7 @@ export default function ChatSectionAgriChat() {
   const mergeDetections = useDetectionStore((s) => s.mergeDetections);
 
   const [input, setInput] = useState("");
+  const [showSuggestions, setShowSuggestions] = useState(true);
 
   useEffect(() => {
     return () => reset();
@@ -198,6 +200,37 @@ export default function ChatSectionAgriChat() {
           ))}
         </AnimatePresence>
       </div>
+
+      {showSuggestions && (
+        <div className="flex flex-wrap gap-2 mt-1 mb-1">
+          {[
+            "How much land is vegetated in this image?",
+            "Describe the image?",
+            "How much land is submerged in water?",
+          ].map((prompt) => (
+            <button
+              key={prompt}
+              onClick={async () => {
+                if (loading) return;
+                setShowSuggestions(false);
+                setInput(prompt);
+                await new Promise((r) => setTimeout(r, 0));
+                sendMessage();
+              }}
+              className="
+                text-xs text-gray-300 
+                bg-[#1a1f27] 
+                border border-white/10
+                px-3 py-1.5 rounded-lg 
+                hover:bg-[#232a36] hover:border-white/20
+                transition
+              "
+            >
+              {prompt}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* INPUT BAR */}
       <div

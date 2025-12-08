@@ -41,7 +41,13 @@ export default function Home() {
           className="text-4xl md:text-6xl font-bold mt-4"
         >
           <GradientText
-            colors={["#9CA3AF", "#6B7280", "#4B5563", "#6B7280", "#9CA3AF"]}
+            colors={[
+              "#E8F1FF", // high-altitude pale blue
+              "#C9DBF2", // cloud blue
+              "#9AB4D6", // ocean blue-grey
+              "#6E7E8F", // dusk horizon grey-blue
+              "#E8F1FF",
+            ]}
             animationSpeed={6}
             showBorder={false}
             className="custom-class"

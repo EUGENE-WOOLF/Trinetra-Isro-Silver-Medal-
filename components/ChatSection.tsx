@@ -200,6 +200,36 @@ export default function ChatSection() {
       </div>
 
       {/* Suggested Prompts */}
+
+      {/* CHAT MESSAGES */}
+      <div className="flex-1 overflow-y-auto pr-1 space-y-4 mt-2">
+        {messages.map((msg) => (
+          <motion.div
+            key={msg.id}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className={`
+              p-4 rounded-xl max-w-[75%] border transition-all duration-150
+              ${
+                msg.role === "user"
+                  ? "bg-[#1f2a3d] border-[#2a3550] ml-auto text-gray-100"
+                  : "bg-[#171b22] border-[#2a2e33] mr-auto text-gray-200"
+              }
+            `}
+          >
+            {msg.text === "loading" ? (
+              <TypingLoader />
+            ) : (
+              <div className="prose prose-invert">
+                <ReactMarkdown>{msg.text}</ReactMarkdown>
+              </div>
+            )}
+
+            {msg.graph && <GraphMessage graph={msg.graph} />}
+          </motion.div>
+        ))}
+      </div>
+
       {showSuggestions && (
         <div className="flex flex-wrap gap-2 mt-1 mb-1">
           {[
@@ -230,35 +260,6 @@ export default function ChatSection() {
           ))}
         </div>
       )}
-
-      {/* CHAT MESSAGES */}
-      <div className="flex-1 overflow-y-auto pr-1 space-y-4 mt-2">
-        {messages.map((msg) => (
-          <motion.div
-            key={msg.id}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className={`
-              p-4 rounded-xl max-w-[75%] border transition-all duration-150
-              ${
-                msg.role === "user"
-                  ? "bg-[#1f2a3d] border-[#2a3550] ml-auto text-gray-100"
-                  : "bg-[#171b22] border-[#2a2e33] mr-auto text-gray-200"
-              }
-            `}
-          >
-            {msg.text === "loading" ? (
-              <TypingLoader />
-            ) : (
-              <div className="prose prose-invert">
-                <ReactMarkdown>{msg.text}</ReactMarkdown>
-              </div>
-            )}
-
-            {msg.graph && <GraphMessage graph={msg.graph} />}
-          </motion.div>
-        ))}
-      </div>
 
       {/* INPUT BAR */}
       <div
