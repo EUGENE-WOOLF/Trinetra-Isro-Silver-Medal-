@@ -42,6 +42,12 @@ export default function ChatSectionAgriChat() {
     return () => reset();
   }, [reset]);
 
+  useEffect(() => {
+    if (input.length > 0 && showSuggestions) {
+      setShowSuggestions(false);
+    }
+  }, [input, showSuggestions]);
+
   async function sendMessage() {
     if (!input.trim()) return;
 

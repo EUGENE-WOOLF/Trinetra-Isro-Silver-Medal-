@@ -10,6 +10,7 @@ import { getImageMetadata } from "@/lib/getImageMetadata/getImageMetadata";
 import { useImageMetadataStore } from "@/lib/imageMetadataStore";
 import MetaBar from "@/components/MetaBar";
 import GradientText from "@/components/GradientText";
+import { Contrast } from "lucide-react";
 
 export default function AnalysisSection() {
   const imageClass = useImageMetadataStore((s) => s.imageClass);
@@ -33,20 +34,22 @@ export default function AnalysisSection() {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [containerSize, setContainerSize] = useState({ w: 0, h: 0 });
 
+  // Clear detections and class on path change
   useEffect(() => {
     clearDetections();
     clearImageClass();
   }, [pathname, clearDetections, clearImageClass]);
 
+  // Merge grounding results
   useEffect(() => {
     if (!result?.groundingData) return;
     mergeDetections(result.groundingData);
   }, [result, mergeDetections]);
 
+  // Load image metadata
   useEffect(() => {
     if (!imageUrl) return;
-    const url = imageUrl; // <-- NOW TS knows it's a guaranteed string
-
+    const url = imageUrl;
     async function load() {
       const meta = await getImageMetadata(url);
       if (meta?.image_class) {
@@ -59,6 +62,7 @@ export default function AnalysisSection() {
 
   useEffect(() => {
     if (!containerRef.current) return;
+
     const update = () => {
       const rect = containerRef.current!.getBoundingClientRect();
       setContainerSize({ w: rect.width, h: rect.height });
@@ -70,47 +74,57 @@ export default function AnalysisSection() {
   }, []);
 
   return (
-    <div className="flex-[1.4] bg-[#000000] rounded-2xl p-6 flex flex-col gap-4 overflow-hidden">
-      {/* CATEGORY CHIPS */}
-      {categories.length > 0 && (
-        <div
-          className="
-              flex gap-3 mb-2 overflow-x-auto flex-nowrap
-              scrollbar-thin scrollbar-thumb-gray-700
-              whitespace-nowrap pr-2
-            "
-        >
-          <button
-            onClick={() => setCategory(null)}
-            className={`px-4 py-2 rounded-xl text-sm shrink-0 transition 
-                ${
-                  currentCategory === null
-                    ? "bg-blue-600 text-white"
-                    : "bg-[#1a2333] text-gray-300"
-                }
-              `}
-          >
-            None
-          </button>
+    <div className="flex-[1.4] bg-[#000000] rounded-2xl p-2 flex flex-col gap-2 overflow-hidden">
+      {/* SECTION TITLE */}
+      <div className="text-[12px] uppercase    tracking-widest text-gray-500">
+        Grounding
+      </div>
 
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setCategory(cat)}
-              className={`
-                  px-4 py-2 rounded-xl text-sm shrink-0 transition
-                  ${
-                    currentCategory === cat
-                      ? "bg-blue-600 text-white"
-                      : "bg-[#1a2333] text-gray-300"
-                  }
-                `}
-            >
-              {cat} ({data[cat].length})
-            </button>
-          ))}
-        </div>
-      )}
+      {/* CATEGORY BAR */}
+      <div
+        className="
+          flex items-center gap-4 overflow-x-auto flex-nowrap px-1 
+          scrollbar-thin scrollbar-thumb-[#1e293b] scrollbar-track-transparent
+
+        "
+      >
+        {/* Default Image Tab */}
+        <button
+          onClick={() => setCategory(null)}
+          className={`
+            flex items-center gap-1 pb-[3px] text-[11px] font-medium shrink-0 
+            border-b-2 transition-all duration-200
+            ${
+              currentCategory === null
+                ? "border-blue-500 text-gray-200"
+                : "border-transparent text-gray-400 hover:text-gray-200"
+            }
+          `}
+        >
+          <Contrast size={11} className="opacity-70" />
+          Image
+        </button>
+
+        {/* CATEGORY TABS */}
+        {categories.map((cat) => (
+          <button
+            key={cat}
+            onClick={() => setCategory(cat)}
+            className={`
+              flex items-center gap-1 pb-[3px] text-[11px] font-medium shrink-0 
+              border-b-2 transition-all duration-200
+              ${
+                currentCategory === cat
+                  ? "border-blue-500 text-gray-200"
+                  : "border-transparent text-gray-400 hover:text-gray-200"
+              }
+            `}
+          >
+            <Contrast size={11} className="opacity-70" />
+            {cat} ({data[cat].length})
+          </button>
+        ))}
+      </div>
 
       {/* IMAGE PANEL */}
       <div
@@ -128,7 +142,7 @@ export default function AnalysisSection() {
         )}
       </div>
 
-      {/* METADATA */}
+      {/* METADATA BAR */}
       <div className="w-full">
         <MetaBar
           filename={filename ?? undefined}

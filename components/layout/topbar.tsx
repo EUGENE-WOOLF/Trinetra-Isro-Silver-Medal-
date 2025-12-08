@@ -10,6 +10,7 @@ import {
   ImageOff,
   Earth,
   Images,
+  MessageCircle,
 } from "lucide-react";
 import Button from "@mui/material/Button";
 import Avatar from "@mui/material/Avatar";
@@ -81,7 +82,7 @@ export default function MenuAppBar() {
               gap: 0.6, // 👈 adds space between icon and text
             }}
           >
-            <Earth size={16} /> Go to Map
+            <MessageCircle size={16} /> New Chat
           </Button>
         </Link>
 
