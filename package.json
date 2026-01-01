@@ -29,7 +29,7 @@
     "konva": "^10.0.12",
     "lucide-react": "^0.555.0",
     "motion": "^12.23.25",
-    "next": "16.0.7",
+    "next": "16.0.10",
     "probe-image-size": "^2.2.0",
     "react": "19.2.0",
     "react-dom": "19.2.0",
